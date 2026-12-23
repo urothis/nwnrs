@@ -104,6 +104,5 @@ pub struct GetBaseAbility { pub creature: u32, pub ability: i32 }
 ## Compare with the C++ compiler
 
 The [optional reference tests](https://github.com/urothis/nwnrs/blob/main/crates/nwscript/tests/reference/README.md) compare acceptance,
-diagnostic codes and bytecode. On 2026-12-23, both compilers agreed on all
-4,144 decisions and rejection codes. Two of the 4,000 compiled scripts differed
-in bytecode.
+diagnostic codes and bytecode. On 2026-12-23, both compilers produced identical
+bytecode for all 4,000 compiled scripts and agreed on all 144 rejection codes.

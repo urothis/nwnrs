@@ -1107,3 +1107,61 @@ fn top_level_struct_retains_native_global_wrapper() -> Result<(), Box<dyn std::e
     );
     Ok(())
 }
+
+#[test]
+fn float_constants_use_native_six_decimal_substitution() -> Result<(), Box<dyn std::error::Error>> {
+    let script = parse_text(
+        SourceId::new(0),
+        r#"
+        const float BIG = 6500000000.0f;
+        const float SMALL = 0.0000004;
+        const float NEG = -1.2345678;
+        const float FOLDED = 1.0 / 3.0;
+        const float ALIAS = BIG;
+        void main() {
+            float a = BIG;
+            float b = 6500000000.0f;
+            float c = SMALL;
+            float d = 0.0000004;
+            float e = NEG;
+            float f = FOLDED;
+            float g = ALIAS;
+        }
+    "#,
+        None,
+    )?;
+    // CONST payloads from the C++ compiler. Direct literals skip the round trip.
+    let expected = [
+        0x4fc1_b70f_u32,
+        0x4fc1_b710,
+        0,
+        0x34d6_bf93,
+        0xbf9e_0652,
+        0x3eaa_aaa0,
+        0x4fc1_b70f,
+    ]
+    .map(u32::to_be_bytes);
+    for optimizations in [
+        OptimizationFlags::O0,
+        OptimizationFlags::O1,
+        OptimizationFlags::O2,
+        OptimizationFlags::O3,
+    ] {
+        let artifacts = compile_script(
+            &script,
+            None,
+            CompileOptions {
+                optimizations,
+                ..CompileOptions::default()
+            },
+        )?;
+        let instructions = decode_ncs_instructions(&artifacts.ncs)?;
+        let actual: Vec<_> = instructions
+            .iter()
+            .filter(|i| i.opcode == NcsOpcode::Constant && i.auxcode == NcsAuxCode::TypeFloat)
+            .map(|i| i.extra.as_slice())
+            .collect();
+        assert_eq!(actual, expected, "{optimizations:?}");
+    }
+    Ok(())
+}

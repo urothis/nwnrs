@@ -33,9 +33,16 @@ Both runs used corpus SHA-256
 `9c4ef0c9b8ea742baa97c519a8fd10c3167b9e0a8d9c40b530b8494285dcaffd`.
 Both compilers accepted the same 4,000 scripts and agreed on all 144 rejections.
 
-On 2026-12-23 both focused tests passed. The corpus test failed with 3,998
-exact matches. Two outputs had equal lengths but different bytes. The local
-C++ revision could not be verified.
+### December 23, 2026
+
+All 4,000 outputs matched across ten parallel batches. Both focused tests
+passed. The local C++ revision could not be verified.
+
+Before the fix, two scripts differed by one byte each. Both use
+`HENCHMEN_DIE_ANIM_DURATION` from `x0_i0_henchman`. The C++ compiler formats
+named float constants to six decimal places and parses them again at each
+use. Rust now does the same conversion once when recording the constant.
+Direct literals keep their original value.
 
 | Script | Output bytes | First differing offset |
 |---|---:|---:|

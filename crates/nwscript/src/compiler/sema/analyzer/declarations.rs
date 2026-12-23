@@ -1,5 +1,14 @@
 use super::*;
 
+fn substituted_global(value: ConstantValue) -> ConstantValue {
+    match value {
+        ConstantValue::Float(number) => ConstantValue::Float(
+            crate::compiler::float_literal::substitute_float_constant(number),
+        ),
+        other => other,
+    }
+}
+
 impl Analyzer<'_> {
     /// Registers constants and function headers in source order. A default
     /// argument cannot use a later constant. An invalid constant takes
@@ -106,7 +115,7 @@ impl Analyzer<'_> {
 
             if self
                 .global_constants
-                .insert(declarator.name.clone(), value)
+                .insert(declarator.name.clone(), substituted_global(value))
                 .is_some()
             {
                 return Err(SemanticError::new(
@@ -314,7 +323,7 @@ impl Analyzer<'_> {
                     }
 
                     self.global_constants
-                        .insert(declarator.name.clone(), value.clone());
+                        .insert(declarator.name.clone(), substituted_global(value));
                 } else if let Some(initializer) = &declarator.initializer {
                     let initializer_type = self
                         .analyze_expr(initializer, &mut Vec::new())

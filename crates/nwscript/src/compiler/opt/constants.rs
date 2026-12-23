@@ -6,6 +6,15 @@ use crate::{
     LangSpec, Literal, ScriptString, SemanticType, UnaryOp,
 };
 
+fn substituted_global(value: ConstValue) -> ConstValue {
+    match value {
+        ConstValue::Float(number) => ConstValue::Float(
+            crate::compiler::float_literal::substitute_float_constant(number),
+        ),
+        other => other,
+    }
+}
+
 pub(crate) fn build_constant_env(
     hir: &HirModule,
     langspec: Option<&LangSpec>,
@@ -29,7 +38,7 @@ pub(crate) fn build_constant_env(
             .and_then(|initializer| evaluate_const_expr(initializer, &constants))
             .or_else(|| default_const_value(&global.ty));
         if let Some(value) = value {
-            constants.insert(global.name.clone(), value);
+            constants.insert(global.name.clone(), substituted_global(value));
         }
     }
 
@@ -64,7 +73,7 @@ pub(super) fn build_constant_env_with_cancellation(
             None => default_const_value(&global.ty),
         };
         if let Some(value) = value {
-            constants.insert(global.name.clone(), value);
+            constants.insert(global.name.clone(), substituted_global(value));
         }
     }
 

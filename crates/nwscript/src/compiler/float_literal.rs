@@ -22,6 +22,13 @@ pub(crate) fn parse_upstream_float_literal(text: &str) -> f32 {
     if negative { -value } else { value }
 }
 
+// The native compiler stores a script constant as %f text, then lexes it
+// again at each use. Even an integer-valued float can change by one ULP
+// when its decimal digits are accumulated a second time.
+pub(super) fn substitute_float_constant(value: f32) -> f32 {
+    parse_upstream_float_literal(&format!("{value:.6}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse_upstream_float_literal;
