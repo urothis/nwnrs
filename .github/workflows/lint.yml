@@ -14,4 +14,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/rust-lint
+
+      - name: Check formatting
+        shell: sh
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        shell: sh
+        run: cargo clippy --locked --workspace --all-targets --all-features --features bevy/x11 -- -D warnings
+
+      - name: Check documentation
+        shell: sh
+        env:
+          RUSTDOCFLAGS: >-
+            -D warnings
+            -D rustdoc::broken_intra_doc_links
+            -D rustdoc::private_intra_doc_links
+            -D rustdoc::missing_crate_level_docs
+            -D rustdoc::private_doc_tests
+            -D rustdoc::invalid_codeblock_attributes
+            -D rustdoc::invalid_html_tags
+            -D rustdoc::invalid_rust_codeblocks
+            -D rustdoc::bare_urls
+            -D rustdoc::unescaped_backticks
+            -D rustdoc::redundant_explicit_links
+        run: cargo doc --locked --workspace --all-features --features bevy/x11 --no-deps

@@ -10,7 +10,7 @@ version=$1
 target=$2
 binary=$3
 output_dir=$4
-repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 
 if [[ ! -f "$binary" ]]; then
     echo "nwnrs binary does not exist: $binary" >&2
