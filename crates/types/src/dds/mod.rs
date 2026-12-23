@@ -1079,7 +1079,7 @@ fn dxt5_selector(selectors: &[u8], selector_index: u32) -> u8 {
     let bit_offset = bit_index & 7;
     let low = selectors.get(byte_index).copied().map_or(0, u16::from);
     let high = selectors.get(byte_index + 1).copied().map_or(0, u16::from);
-    narrow_u16_to_u8((low | (high << 8)) >> bit_offset) & 0x07
+    narrow_u16_to_u8(((low | (high << 8)) >> bit_offset) & 0x07)
 }
 
 fn packed_level_size(width: u32, height: u32, format: DdsFormat) -> DdsResult<usize> {
@@ -1209,6 +1209,102 @@ mod tests {
             decode_dxt5_alpha_values(0, 255),
             [0, 255, 51, 102, 153, 204, 0, 255]
         );
+    }
+
+    /// Packs sixteen 3-bit selectors into the 48-bit little-endian field of a
+    /// BC3 block (texel `i` occupies bits `[3i, 3i + 3)`).
+    fn pack_alpha_selectors(selectors: [u8; 16]) -> [u8; 6] {
+        let mut field = 0_u64;
+        for (index, selector) in selectors.iter().enumerate() {
+            field |= u64::from(*selector & 7) << (3 * index);
+        }
+        let bytes = field.to_le_bytes();
+        [bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]]
+    }
+
+    /// A 16-byte DXT5 block with the given alpha part and a flat colour part.
+    fn dxt5_block(alpha0: u8, alpha1: u8, selectors: [u8; 16]) -> Vec<u8> {
+        let mut block = vec![alpha0, alpha1];
+        block.extend_from_slice(&pack_alpha_selectors(selectors));
+        block.extend_from_slice(&[0x00, 0xf8, 0xe0, 0x07, 0x00, 0x00, 0x00, 0x00]);
+        block
+    }
+
+    fn decode_alpha(data: Vec<u8>, width: u32) -> Vec<u8> {
+        let mip = DdsMipLevel {
+            level: 0,
+            width,
+            height: 4,
+            data,
+        };
+        let rgba = mip.decode_rgba8(DdsFormat::Dxt5).unwrap_or_else(|error| {
+            panic!("decode dxt5 mip: {error}");
+        });
+        rgba.iter().skip(3).step_by(4).copied().collect()
+    }
+
+    fn selectors_cycling() -> [u8; 16] {
+        [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]
+    }
+
+    #[test]
+    fn dxt5_alpha_selectors_use_eight_value_mode_for_every_texel() {
+        // BC3 spec, alpha0 > alpha1: a2 = (6*200 + 40) / 7 = 177,
+        // a3 = (5*200 + 2*40) / 7 = 154, a4 = (4*200 + 3*40) / 7 = 131,
+        // a5 = (3*200 + 4*40) / 7 = 108, a6 = (2*200 + 5*40) / 7 = 85,
+        // a7 = (200 + 6*40) / 7 = 62.
+        let palette = [200_u8, 40, 177, 154, 131, 108, 85, 62];
+        let alpha = decode_alpha(dxt5_block(200, 40, selectors_cycling()), 4);
+        let expected: Vec<u8> = palette.iter().copied().cycle().take(16).collect();
+
+        assert_eq!(alpha, expected);
+    }
+
+    #[test]
+    fn dxt5_alpha_selectors_use_six_value_mode_with_zero_and_opaque() {
+        // BC3 spec, alpha0 <= alpha1: a2 = (4*40 + 200) / 5 = 72,
+        // a3 = (3*40 + 2*200) / 5 = 104, a4 = (2*40 + 3*200) / 5 = 136,
+        // a5 = (40 + 4*200) / 5 = 168, selector 6 = 0, selector 7 = 255.
+        let palette = [40_u8, 200, 72, 104, 136, 168, 0, 255];
+        let alpha = decode_alpha(dxt5_block(40, 200, selectors_cycling()), 4);
+        let expected: Vec<u8> = palette.iter().copied().cycle().take(16).collect();
+
+        assert_eq!(alpha, expected);
+    }
+
+    #[test]
+    fn dxt5_alpha_equal_endpoints_use_six_value_mode() {
+        // alpha0 == alpha1 is not "greater than", so the six-value mode
+        // applies: the interpolated entries all equal the endpoint.
+        let palette = [100_u8, 100, 100, 100, 100, 100, 0, 255];
+        let alpha = decode_alpha(dxt5_block(100, 100, selectors_cycling()), 4);
+        let expected: Vec<u8> = palette.iter().copied().cycle().take(16).collect();
+
+        assert_eq!(alpha, expected);
+    }
+
+    #[test]
+    fn dxt5_alpha_blocks_are_decoded_independently() {
+        // Left block: eight-value mode, selectors 0..7. Right block:
+        // six-value mode (palette 40, 200, 72, 104, 136, 168, 0, 255),
+        // selectors 7..0, hence 255, 0, 168, 136, 104, 72, 200, 40.
+        let left = [200_u8, 40, 177, 154, 131, 108, 85, 62];
+        let right = [255_u8, 0, 168, 136, 104, 72, 200, 40];
+        let reversed = [7, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 1, 0];
+        let mut data = dxt5_block(200, 40, selectors_cycling());
+        data.extend(dxt5_block(40, 200, reversed));
+
+        let alpha = decode_alpha(data, 8);
+
+        // Texels are row-major per block, so rows 0 and 2 start at texel 0
+        // (or 8) and rows 1 and 3 at texel 4 (or 12) of the 8-entry cycle.
+        let mut expected = Vec::new();
+        for y in 0..4_usize {
+            let from = (y % 2) * 4;
+            expected.extend(left.iter().copied().skip(from).take(4));
+            expected.extend(right.iter().copied().skip(from).take(4));
+        }
+        assert_eq!(alpha, expected);
     }
 
     #[test]
