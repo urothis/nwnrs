@@ -2,11 +2,8 @@
 
 use std::{error::Error, io};
 
-use nwnrs_nwscript::prelude::{NW_SCRIPT_BINARY_RES_TYPE, NW_SCRIPT_SOURCE_RES_TYPE};
-use nwnrs_types::test_support::{
-    read_resource_bytes, require_game_resource,
-    skip_if_game_resources_unavailable as skip_if_unavailable,
-};
+use nwscript::compiler::prelude::{NW_SCRIPT_BINARY_RES_TYPE, NW_SCRIPT_SOURCE_RES_TYPE};
+use nwtypes::test_support::{read_resource_bytes, require_game_resource};
 
 /// Builds one test-friendly `io::Error`.
 pub fn test_error(message: impl Into<String>) -> io::Error {
@@ -28,7 +25,4 @@ pub fn load_ncs_bytes(path: &str) -> Result<Vec<u8>, Box<dyn Error>> {
     require_game_resource(read_resource_bytes(resref, NW_SCRIPT_BINARY_RES_TYPE))
 }
 
-/// Preserves install-backed resource failures in NWScript integration tests.
-pub fn skip_if_game_resources_unavailable(error: Box<dyn Error>) -> Result<(), Box<dyn Error>> {
-    skip_if_unavailable(error)
-}
+pub use nwtypes::test_support::propagate_game_resource_error;

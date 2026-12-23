@@ -1,0 +1,112 @@
+{
+  "accepts_input": true,
+  "border": true,
+  "closable": true,
+  "collapsed": false,
+  "edge_constraint": null,
+  "font": "",
+  "geometry": {
+    "h": 240.0,
+    "w": 400.0,
+    "x": -1.0,
+    "y": -1.0
+  },
+  "resizable": true,
+  "root": {
+    "children": [
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      },
+      {
+        "children": [
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          },
+          {
+            "border": true,
+            "children": [
+              {
+                "children": [
+                  {
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "height": 36.0,
+                        "id": "welcome_label",
+                        "label": null,
+                        "text_halign": 0,
+                        "text_valign": 0,
+                        "type": "label",
+                        "value": "Hello from JUI",
+                        "width": 220.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 36.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  }
+                ],
+                "height": 120.0,
+                "label": null,
+                "type": "col",
+                "value": null,
+                "width": 300.0
+              }
+            ],
+            "height": 120.0,
+            "label": null,
+            "scrollbars": 0,
+            "type": "group",
+            "value": null,
+            "width": 300.0
+          },
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          }
+        ],
+        "height": 120.0,
+        "label": null,
+        "type": "row",
+        "value": null
+      },
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      }
+    ],
+    "label": null,
+    "type": "col",
+    "value": null
+  },
+  "size_constraint": null,
+  "title": "Minimal Window",
+  "transparent": false,
+  "version": 1
+}

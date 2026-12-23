@@ -1,0 +1,13 @@
+error: response(Option<T>) requires an explicit missing = Default or missing = MinusOne policy
+ --> tests/ui/declarations/option_without_missing_policy.rs:3:1
+  |
+3 | / #[nwnrs_operation(
+4 | |     family = Creature,
+5 | |     domain = Ability,
+6 | |     operation = GetBaseAbility,
+7 | |     return = int,
+8 | |     response(Option<i32>)
+9 | | )]
+  | |__^
+  |
+  = note: this error originates in the attribute macro `nwnrs_operation` (in Nightly builds, run with -Z macro-backtrace for more info)

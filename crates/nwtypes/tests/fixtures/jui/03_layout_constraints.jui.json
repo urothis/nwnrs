@@ -1,0 +1,200 @@
+{
+  "accepts_input": true,
+  "border": true,
+  "closable": true,
+  "collapsed": false,
+  "edge_constraint": {
+    "h": 16.0,
+    "w": 16.0,
+    "x": 16.0,
+    "y": 16.0
+  },
+  "font": "(default)",
+  "geometry": {
+    "h": 480.0,
+    "w": 720.0,
+    "x": -1.0,
+    "y": -1.0
+  },
+  "resizable": true,
+  "root": {
+    "children": [
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      },
+      {
+        "children": [
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          },
+          {
+            "border": true,
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "border": true,
+                        "children": [
+                          {
+                            "children": [
+                              {
+                                "height": 48.0,
+                                "label": null,
+                                "margin": 6.0,
+                                "padding": 8.0,
+                                "text_halign": 1,
+                                "text_valign": 1,
+                                "type": "label",
+                                "value": "Fixed pane",
+                                "width": 180.0
+                              },
+                              {
+                                "label": null,
+                                "type": "spacer",
+                                "value": null
+                              }
+                            ],
+                            "label": null,
+                            "type": "col",
+                            "value": null
+                          }
+                        ],
+                        "id": "fixed_scroll_group",
+                        "label": null,
+                        "scrollbars": 2,
+                        "type": "group",
+                        "value": null,
+                        "width": 220.0
+                      },
+                      {
+                        "border": false,
+                        "children": [
+                          {
+                            "aspect": 1.777777910232544,
+                            "id": "aspect_preview",
+                            "image_aspect": 0,
+                            "image_halign": 0,
+                            "image_valign": 0,
+                            "label": null,
+                            "padding": 12.0,
+                            "type": "image",
+                            "value": "nui_test"
+                          }
+                        ],
+                        "label": null,
+                        "margin": 10.0,
+                        "scrollbars": 3,
+                        "type": "group",
+                        "value": null,
+                        "width": 400.0
+                      }
+                    ],
+                    "height": 340.0,
+                    "id": "constraint_body",
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 8.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "children": [
+                          {
+                            "id": "constraint_apply",
+                            "label": "Apply",
+                            "type": "button",
+                            "value": null,
+                            "height": 34.0,
+                            "width": 160.0
+                          },
+                          {
+                            "id": "constraint_close",
+                            "label": "Close",
+                            "type": "button",
+                            "value": null,
+                            "height": 34.0,
+                            "width": 160.0
+                          }
+                        ],
+                        "height": 44.0,
+                        "label": null,
+                        "type": "row",
+                        "value": null,
+                        "width": 340.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 44.0,
+                    "label": null,
+                    "padding": 4.0,
+                    "type": "row",
+                    "value": null
+                  }
+                ],
+                "height": 430.0,
+                "label": null,
+                "padding": 7.0,
+                "type": "col",
+                "value": null,
+                "width": 680.0
+              }
+            ],
+            "height": 430.0,
+            "label": null,
+            "scrollbars": 0,
+            "type": "group",
+            "value": null,
+            "width": 680.0
+          },
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          }
+        ],
+        "height": 430.0,
+        "label": null,
+        "type": "row",
+        "value": null
+      },
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      }
+    ],
+    "label": null,
+    "type": "col",
+    "value": null
+  },
+  "size_constraint": {
+    "h": 960.0,
+    "w": 1280.0,
+    "x": 320.0,
+    "y": 240.0
+  },
+  "title": "Layout Constraints",
+  "transparent": false,
+  "version": 1
+}

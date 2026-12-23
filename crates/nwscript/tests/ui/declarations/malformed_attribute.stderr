@@ -1,0 +1,7 @@
+error: invalid declaration attributes: expected `,`
+ --> tests/ui/declarations/malformed_attribute.rs:3:1
+  |
+3 | #[nwnrs_event(this is not declaration syntax)]
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `nwnrs_event` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,13 @@
+error: operation name `not a function` is not a valid NWScript identifier
+ --> tests/ui/declarations/invalid_identifier.rs:3:1
+  |
+3 | / #[nwnrs_operation(
+4 | |     family = Event,
+5 | |     domain = Testing,
+6 | |     name = "not a function",
+7 | |     dispatch = "Event.InvalidIdentifier",
+8 | |     return = void
+9 | | )]
+  | |__^
+  |
+  = note: this error originates in the attribute macro `nwnrs_operation` (in Nightly builds, run with -Z macro-backtrace for more info)

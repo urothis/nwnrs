@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use nwnrs_types::{install, prelude::*};
+use nwtypes::{install, prelude::*};
 use tracing::{info, instrument};
 
 use crate::pack::{KeyPackageBif, write_key_package};
@@ -40,12 +40,12 @@ pub(crate) fn run_package(options: PackageOptions) -> Result<(), String> {
     let root_override = options
         .root
         .as_ref()
-        .map(|path| path.to_string_lossy().into_owned())
+        .map(|path| nwscript::physical_path_display(path))
         .unwrap_or_default();
     let user_override = options
         .userdirectory
         .as_ref()
-        .map(|path| path.to_string_lossy().into_owned())
+        .map(|path| nwscript::physical_path_display(path))
         .unwrap_or_default();
 
     let root = install::find_nwnrs_root(&root_override).map_err(|error| error.to_string())?;
@@ -188,7 +188,7 @@ mod tests {
         time::{SystemTime, UNIX_EPOCH},
     };
 
-    use nwnrs_types::prelude::{
+    use nwtypes::prelude::{
         key::read_key_table_from_file,
         resman::{CachePolicy, ResContainer, ResolvedResRef},
     };
@@ -240,7 +240,7 @@ mod tests {
         )
         .expect("write 2da fixture");
         fs::write(ovr.join("baz.dds"), b"not-a-real-dds").expect("write dds fixture");
-        fs::write(ovr.join("skip.tlk"), b"ignored").expect("write excluded tlk fixture");
+        fs::write(ovr.join("excluded.tlk"), b"ignored").expect("write excluded tlk fixture");
 
         run_package(base_package_cmd(&root, &user, &destination)).expect("package install view");
 
@@ -248,7 +248,7 @@ mod tests {
         let foo = ResolvedResRef::from_filename("foo.nss").expect("resolve foo.nss");
         let bar = ResolvedResRef::from_filename("bar.2da").expect("resolve bar.2da");
         let baz = ResolvedResRef::from_filename("baz.dds").expect("resolve baz.dds");
-        let skip = ResolvedResRef::from_filename("skip.tlk").expect("resolve skip.tlk");
+        let excluded = ResolvedResRef::from_filename("excluded.tlk").expect("resolve excluded.tlk");
 
         assert_eq!(
             key.demand(foo.base())
@@ -272,7 +272,7 @@ mod tests {
             Vec::<u8>::new()
         );
         assert!(
-            key.demand(skip.base()).is_err(),
+            key.demand(excluded.base()).is_err(),
             "excluded resource should not be packaged"
         );
 

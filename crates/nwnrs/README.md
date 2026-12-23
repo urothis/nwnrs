@@ -1,227 +1,108 @@
 # nwnrs
 
-`nwnrs` is the command-line frontend for this workspace.
+Use `nwnrs` to inspect game files, compile NWScript and rebuild modules.
+Install from a checkout with `cargo install --path crates/nwnrs` or run
+`cargo run -p nwnrs -- <command>`. Each command accepts `--help`.
 
-It is the tool you use when you want to inspect, convert, scaffold, pack,
-unpack, or package Neverwinter Nights resources without writing Rust code
-against the lower-level crates directly.
+## Edit a module
 
-On docs.rs, the public Rust API for this crate is intentionally small. The main
-value here is operational behavior: which commands exist, what workflows they
-cover, and how they fit together with `nwnrs-types`, `nwnrs-nwscript`, and
-`nwnrs-nwpkg`.
-
-## What This Crate Does
-
-`nwnrs` exposes these high-level workflows behind one executable:
-
-- inspect typed NWN resources and archives
-- convert between authored and compiled representations such as `MDL`, `OBJ`,
-  and image formats
-- scaffold `nwproject` workspaces for resource, ERF, and KEY/BIF packaging
-- pack source trees back into distributable resources and archives
-- unpack existing resources and archives into editable source trees
-- work with `NWSync` manifests and repositories
-- build slim install-backed KEY/BIF package views for deployment workflows
-
-## Quick Start
-
-Install from the repository:
-
-```bash
-cargo install --git https://github.com/urothis/nwnrs --bin nwnrs
+```sh
+nwnrs inspect adventure.mod
+nwnrs unpack adventure.mod -d work/
+# Edit the files in work/ before packing.
+nwnrs pack work/ rebuilt.mod
 ```
 
-Build or run from the workspace root:
+Keep `nwpkg.lock` with the unpacked files. It records archive order and lets
+the packer reuse unchanged content. The same workflow works for HAK files.
+Unpacking NCS produces editable `.ncs.asm`. Packing KEY/BIF sets rebuilds
+the index and data files.
 
-```bash
-cargo run -p nwnrs -- new --kind utc my_creature
-cargo run -p nwnrs -- init --kind mod
-cargo run -p nwnrs -- inspect path/to/module.mod
-cargo run -p nwnrs -- convert path/to/model.mdl out/model_ascii.mdl
-cargo run -p nwnrs -- convert out/model_ascii.mdl rebuilt/model.mdl
-cargo run -p nwnrs -- convert path/to/model.mdl out/model.obj
-cargo run -p nwnrs -- convert --root /path/to/NWN --user /path/to/NWN path/to/creature.utc out/creature.obj
-cargo run -p nwnrs -- unpack path/to/module.mod -d out/
-cargo run -p nwnrs -- pack out/ rebuilt.mod
-cargo run -p nwnrs -- compile -g -o rebuilt/script.ncs path/to/script.nss
-cargo run -p nwnrs -- compile -R -d rebuilt/scripts scripts/
-cargo run -p nwnrs -- compile -R -d rebuilt/scripts --graphviz graphs --graphviz-format svg scripts/
-cargo run -p nwnrs -- compile --optimization O0 --optimization-flag remove-dead-branches path/to/script.nss
-cargo run -p nwnrs -- pack --include-dir path/to/includes --optimization O2 scripts/ rebuilt.mod
-cargo run -p nwnrs -- unpack path/to/script.ncs -d out/
-cargo run -p nwnrs -- pack out/ rebuilt.ncs
-cargo run -p nwnrs -- pack nwn_base.key docker/data/data
-cargo run -p nwnrs -- nwsync print path/to/repository --manifest <sha1>
-cargo run -p nwnrs -- nwsync fetch https://example.com/manifest/abc123 -o repo/
-cargo run -p nwnrs -- nwsync prune path/to/repository --dry-run
-cargo run -p nwnrs -- nwsync prune path/to/repository
-cargo run -p nwnrs -- nwsync write path/to/resources/ output.manifest
+`inspect` also reads individual resources. PTM, PTT and their JSON versions
+use the GFF reader. SET files use the tileset parser. For NCS action names
+and missing NDB source references, the command searches the game installation.
+
+## Start a project
+
+```sh
+nwnrs new --kind utc my_creature
+# Or initialize the current directory as a module
+nwnrs init --kind mod
 ```
 
-## Command Overview
+Both commands create starter files, `nwpkg.toml` and `nwpkg.lock`.
+To share includes, add a dependency relative to the manifest.
 
-### `new` and `init`
+```toml
+[dependencies]
+shared = { path = "../shared/nwpkg" }
+```
 
-These commands scaffold project directories with:
+For [Git dependencies](https://github.com/urothis/nwnrs/blob/main/crates/nwpkg/README.md), run `nwnrs nwpkg fetch` to pin
+commits. Preview changes with `nwnrs nwpkg update` and add `--apply` to save them.
 
-- `nwproject.toml`
-- `nwpkg.lock`
-- starter source content appropriate for the requested kind
+## Compile scripts
 
-Use `new` when you want a fresh directory. Use `init` when you want to turn an
-existing directory into an `nwproject`.
+```sh
+nwnrs compile -g -o out/script.ncs script.nss
+nwnrs compile -R -d out --graphviz graphs scripts/
+nwnrs compile -R --simulate --continue-on-error --diagnostic-format json scripts/
+```
 
-### `inspect`
+- `-o` uses the exact path you give it. `-g` writes a sibling `.ndb`.
+  Recompiling without `-g` removes stale debug data.
+- `-R` preserves subdirectories under both output roots. Graphs default to SVG.
+  `--graphviz-format` also accepts PNG, PDF or DOT in lowercase. Rendering
+  requires Graphviz `dot`. Use `--keep-graphviz-dot` to save the source too.
+- The last command checks the tree without writing files. It prints one JSON
+  record per diagnostic and a final summary. Lines and columns start at 1.
+  Any failed input gives a failing exit status.
 
-`inspect` reads a resource or archive and prints a human-readable view of its
-structure. This is the fast path for understanding what is inside an unknown
-`GFF`, `ERF`, `KEY`, `TLK`, `NCS`, or related file.
+The compiler searches local files, repeated `--include-dir` paths and package
+dependencies before installed resources. Set `--max-include-depth` to limit
+nesting. Override game discovery with `--root`, `--user`, `--language` and `--load-ovr`.
 
-### `convert`
+Optimization defaults to O1. Choose `--optimization O0` through `O3` or repeat
+`--optimization-flag` to replace the preset with a specific set of passes.
+The choices are `remove-dead-code`, `remove-dead-branches` and `meld-instructions`.
 
-`convert` handles format-to-format workflows that are operationally useful but
-do not fit simple pack/unpack semantics, such as:
+## Inspect macro expansion
 
-- compiled `MDL` to canonical ASCII `MDL`
-- ASCII `MDL` to a newly compiled binary `MDL`
-- `MDL` to flattened `OBJ`
-- image conversion into texture-oriented formats
-- install-backed creature appearance export using model and texture resolution
+```sh
+nwnrs expand --trace-macros script.nss
+nwnrs expand -o expanded.nss script.nss
+```
 
-Compiled-to-ASCII conversion omits embedded source bytes by default. Pass
-`--preserve-compiled-source` when byte-exact restoration of an unchanged ASCII
-conversion is worth the additional comment payload.
+`expand` uses the same search paths as `compile`. It resolves includes,
+object-like defines, `macro_rules!` and `proc_macro!`, then prints expanded
+source to stdout. Traces go to stderr with the location, depth, input and
+output of each call. Replacing an existing output requires `--force`.
+The input file is always protected.
 
-### `pack`
+## Convert models and textures
 
-`pack` turns project source trees or individual authored resources back into
-their packaged output forms.
+```sh
+nwnrs convert model.mdl model_ascii.mdl
+nwnrs convert model_ascii.mdl rebuilt.mdl
+nwnrs convert model.mdl model.obj
+nwnrs convert --root /path/to/NWN --user /path/to/user creature.utc creature.obj
+nwnrs convert image.png image.tga
+```
 
-That includes:
+Add `--preserve-compiled-source` to the first command to embed the original
+binary in comments. This lets you restore an unchanged model byte for byte.
+OBJ export flattens the geometry.
 
-- compiling `.nss` into `.ncs` as a compatibility convenience
-- packing directories into ERF-family archives such as `hak`, `mod`, and `nwm`
-- rebuilding KEY/BIF sets
-- preserving original archive ordering and reuse opportunities when
-  `nwpkg.lock` metadata allows it
+## Manage NWSync content
 
-### `compile`
+```sh
+nwnrs nwsync write resources/ output.manifest
+nwnrs nwsync fetch https://example.com/manifest/abc123 -o repo/
+nwnrs nwsync print repo/ --manifest "$SHA1"
+nwnrs nwsync prune repo/ --dry-run
+```
 
-`compile` is the dedicated NWScript frontend. It accepts individual `.nss`
-files or directories and writes `.ncs`, optional `.ndb`, and optional Graphviz
-syntax-tree artifacts. Directory inputs can be recursive and compilation can
-run in parallel, continue after errors, or simulate without writing files.
-Recursive builds preserve the source hierarchy beneath both the artifact and
-Graphviz output directories, preventing same-stem scripts in different folders
-from colliding.
+Review the dry run before removing `--dry-run` to delete unused content.
 
-For a single input, `-o` honors the supplied relative or absolute output path
-exactly, including its extension. Debug output uses the same path with an
-`.ndb` extension.
-
-Source lookup is local-first: the input directory and repeated `--include-dir`
-roots override resources from the standard NWN installation. Installation and
-user roots are autodetected, with `--root`, `--user`, `--language`, and
-`--load-ovr` available for explicit control.
-
-The default optimization preset is safe O1. `--optimization O0` through `O3`
-select presets. Repeated `--optimization-flag` values select an exact custom
-set and override the preset; accepted values are `remove-dead-code`,
-`remove-dead-branches`, and `meld-instructions`.
-
-Use `-g`/`--debug` for NDB output and `--max-include-depth` to control include
-traversal. `--graphviz DIR` writes one styled syntax-tree image per script,
-preserving directory hierarchy for recursive builds. SVG is the default;
-`--graphviz-format png`, `pdf`, or `dot` selects another format, and
-`--keep-graphviz-dot` retains DOT source alongside rendered images. SVG, PNG,
-and PDF rendering require the Graphviz `dot` executable. Recompiling without
-debug output removes a stale sibling NDB.
-
-`inspect` uses the same installation-backed `nwscript.nss` lookup for NCS
-action names and falls back to installed NSS resources when weaving NDB source
-references. Use its matching `--root`, `--user`, `--language`, and `--load-ovr`
-controls when autodetection is not appropriate.
-
-### `unpack`
-
-`unpack` takes an existing packaged resource and expands it into an editable
-layout. The unpacked result is shaped so that a later `pack` can reconstruct
-the original output with as much fidelity as possible.
-
-### `nwsync`
-
-The `nwsync` command family provides repository and manifest utilities:
-
-- print a manifest
-- fetch a manifest or repository state
-- prune unused repository content
-- write a manifest from a resource set
-
-## Common Workflows
-
-- Compile one script with `compile -o`, or compile a source tree with
-  `compile -R -d`.
-- Scaffold a new resource project with `new` or `init`, edit the source file,
-  then run `pack`.
-- Unpack a module or hak, edit the unpacked sources, then `pack` the directory
-  back into an archive.
-- Unpack raw `.ncs` to `.ncs.asm`, edit it, and `pack` it back into bytecode.
-- Lower compiled `MDL` files to canonical ASCII with `convert` for inspection,
-  edit them, and compile the ASCII back to binary with another `convert` call.
-- Export static or install-backed model geometry to `OBJ` for tooling or asset
-  inspection.
-- Package an install-backed resource view into a slim KEY/BIF set for server or
-  deployment scenarios.
-
-## Project Files
-
-`nwnrs` relies on the `nwnrs-nwpkg` crate for project control files:
-
-- `nwproject.toml` describes project identity, kind, and source root
-- `nwpkg.lock` stores repack metadata that helps preserve archive structure
-  and reuse original content when possible
-
-That metadata is what makes unpack-edit-repack workflows more faithful than a
-blind “read everything and write everything from scratch” loop.
-
-## Relationship To The Other Crates
-
-- [`nwnrs-types`](https://docs.rs/nwnrs-types/latest/nwnrs_types/) provides the
-  actual typed resource readers, writers, install helpers, and resource
-  management layers.
-- [`nwnrs-nwscript`](https://docs.rs/nwnrs-nwscript/latest/nwnrs_nwscript/)
-  provides the NWScript frontend, compiler, debugger-oriented VM, and
-  associated language machinery.
-- [`nwnrs-nwpkg`](https://docs.rs/nwnrs-nwpkg/latest/nwnrs_nwpkg/) provides the
-  typed `nwproject` manifest and lockfile model used by the packaging flows.
-
-`nwnrs` is the operational shell that composes those crates into one CLI.
-
-## Rust API Surface
-
-The library API is intentionally minimal. The main public entrypoint is:
-
-- [`main_entry`](crate::main_entry), which runs the CLI process and returns one
-  process exit code
-
-This crate is primarily documented as a tool, not as a reusable library.
-
-## Internal Layout
-
-The command implementations live in:
-
-- [`args.rs`](./src/args.rs)
-- [`compile.rs`](./src/compile.rs)
-- [`convert.rs`](./src/convert.rs)
-- [`inspect.rs`](./src/inspect.rs)
-- [`nwsync.rs`](./src/nwsync.rs)
-- [`pack.rs`](./src/pack.rs)
-- [`package.rs`](./src/package.rs)
-- [`project.rs`](./src/project.rs)
-- [`unpack.rs`](./src/unpack.rs)
-
-The library and binary entrypoints live in:
-
-- [`lib.rs`](./src/lib.rs)
-- [`main.rs`](./src/main.rs)
+Rust callers can run the CLI through `main_entry`
+and use its process exit code.

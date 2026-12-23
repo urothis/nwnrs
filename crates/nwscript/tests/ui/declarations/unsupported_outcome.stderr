@@ -1,0 +1,5 @@
+error: unsupported event outcome `Maybe`; expected Observe, ContinueOrCancel, or AcceptOrReject
+ --> tests/ui/declarations/unsupported_outcome.rs:8:23
+  |
+8 |     outcomes(Before = Maybe, After = Observe)
+  |                       ^^^^^

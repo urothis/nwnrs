@@ -1,0 +1,13 @@
+error: unsupported NWScript operation return type `UnsupportedReturn`
+  --> tests/ui/declarations/invalid_return.rs:3:1
+   |
+ 3 | / #[nwnrs_operation(
+ 4 | |     family = Event,
+ 5 | |     domain = Testing,
+ 6 | |     name = "NWNRS_InvalidReturn",
+...  |
+ 9 | |     response(i32)
+10 | | )]
+   | |__^
+   |
+   = note: this error originates in the attribute macro `nwnrs_operation` (in Nightly builds, run with -Z macro-backtrace for more info)

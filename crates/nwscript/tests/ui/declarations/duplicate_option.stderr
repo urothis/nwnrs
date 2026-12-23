@@ -1,0 +1,13 @@
+error: declaration option `family` was specified more than once
+ --> tests/ui/declarations/duplicate_option.rs:3:1
+  |
+3 | / #[nwnrs_event(
+4 | |     family = Creature,
+5 | |     family = Event,
+6 | |     domain = "ability",
+7 | |     event = "change",
+8 | |     phases(Before)
+9 | | )]
+  | |__^
+  |
+  = note: this error originates in the attribute macro `nwnrs_event` (in Nightly builds, run with -Z macro-backtrace for more info)

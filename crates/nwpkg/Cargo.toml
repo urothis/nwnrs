@@ -1,28 +1,39 @@
 [package]
-name = "nwnrs-nwpkg"
-version = "0.0.1"
+name = "nwpkg"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = true
-description = "Typed nwproject manifest and lockfile behavior for Neverwinter Nights package workflows"
+description = "Typed nwpkg manifest and lockfile behavior for Neverwinter Nights package workflows"
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.rs/nwnrs-nwpkg"
+documentation = "https://docs.rs/nwpkg"
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "package", "toml", "json"]
 categories = ["config", "game-development"]
 
 [dependencies]
-nwnrs-types = { path = "../types", version = "0.0.1", default-features = false, features = [
+nwscript.workspace = true
+nwtypes = { workspace = true, default-features = false, features = [
     "checksums",
     "compressedbuf",
     "erf",
+    "gff",
+    "install",
     "key",
+    "localization",
     "resman",
+    "set",
 ] }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 toml.workspace = true
+toml_parser.workspace = true
+tempfile.workspace = true
+url.workspace = true
+ignore.workspace = true
+tracing.workspace = true
 
 [lints]
 workspace = true

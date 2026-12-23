@@ -1,0 +1,5 @@
+error: nwscript! `$` must be followed by a binding name or parenthesized repetition
+ --> tests/ui/inline/invalid_dollar.rs:5:22
+  |
+5 |         int value = $;
+  |                      ^

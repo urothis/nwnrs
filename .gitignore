@@ -1,2 +1,8 @@
 /target
+/target-acceptance
+node_modules/
 */pkg
+.DS_Store
+/*.mod
+/nwscript.nss.txt
+/rust_out

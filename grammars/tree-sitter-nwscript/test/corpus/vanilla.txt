@@ -1,0 +1,319 @@
+==================
+vanilla declarations and control flow
+==================
+#include "nw_i0_plotwizard"
+
+const int LIMIT = 10;
+void main(int nCount = 1)
+{
+    int i = 0;
+    while (i < nCount) {
+        if (i == 2) {
+            continue;
+        } else {
+            i += 1;
+        }
+    }
+    return;
+}
+
+---
+
+(source_file
+  (include_directive
+    (include_path
+      (string)))
+  (statement
+    (declaration
+      (type_specifier
+        (builtin_type))
+      (declarator
+        (identifier)
+        (expression
+          (assignment_expression
+            (conditional_expression
+              (logical_or_expression
+                (logical_and_expression
+                  (bitwise_or_expression
+                    (bitwise_xor_expression
+                      (bitwise_and_expression
+                        (equality_expression
+                          (relational_expression
+                            (shift_expression
+                              (additive_expression
+                                (multiplicative_expression
+                                  (unary_expression
+                                    (postfix_expression
+                                      (primary_expression
+                                        (literal
+                                          (number)))))))))))))))))))))
+  (function_definition
+    (type_specifier
+      (builtin_type))
+    (identifier)
+    (parameter_list
+      (parameter
+        (type_specifier
+          (builtin_type))
+        (identifier)
+        (parameter_default
+          (unary_expression
+            (postfix_expression
+              (primary_expression
+                (literal
+                  (number))))))))
+    (block
+      (statement
+        (declaration
+          (type_specifier
+            (builtin_type))
+          (declarator
+            (identifier)
+            (expression
+              (assignment_expression
+                (conditional_expression
+                  (logical_or_expression
+                    (logical_and_expression
+                      (bitwise_or_expression
+                        (bitwise_xor_expression
+                          (bitwise_and_expression
+                            (equality_expression
+                              (relational_expression
+                                (shift_expression
+                                  (additive_expression
+                                    (multiplicative_expression
+                                      (unary_expression
+                                        (postfix_expression
+                                          (primary_expression
+                                            (literal
+                                              (number)))))))))))))))))))))
+      (statement
+        (while_statement
+          (expression
+            (assignment_expression
+              (conditional_expression
+                (logical_or_expression
+                  (logical_and_expression
+                    (bitwise_or_expression
+                      (bitwise_xor_expression
+                        (bitwise_and_expression
+                          (equality_expression
+                            (relational_expression
+                              (shift_expression
+                                (additive_expression
+                                  (multiplicative_expression
+                                    (unary_expression
+                                      (postfix_expression
+                                        (primary_expression
+                                          (identifier)))))))
+                              (shift_expression
+                                (additive_expression
+                                  (multiplicative_expression
+                                    (unary_expression
+                                      (postfix_expression
+                                        (primary_expression
+                                          (identifier)))))))))))))))))
+          (statement
+            (block
+              (statement
+                (if_statement
+                  (expression
+                    (assignment_expression
+                      (conditional_expression
+                        (logical_or_expression
+                          (logical_and_expression
+                            (bitwise_or_expression
+                              (bitwise_xor_expression
+                                (bitwise_and_expression
+                                  (equality_expression
+                                    (relational_expression
+                                      (shift_expression
+                                        (additive_expression
+                                          (multiplicative_expression
+                                            (unary_expression
+                                              (postfix_expression
+                                                (primary_expression
+                                                  (identifier))))))))
+                                    (relational_expression
+                                      (shift_expression
+                                        (additive_expression
+                                          (multiplicative_expression
+                                            (unary_expression
+                                              (postfix_expression
+                                                (primary_expression
+                                                  (literal
+                                                    (number))))))))))))))))))
+                  (statement
+                    (block
+                      (statement
+                        (continue_statement))))
+                  (statement
+                    (block
+                      (statement
+                        (expression_statement
+                          (expression
+                            (assignment_expression
+                              (conditional_expression
+                                (logical_or_expression
+                                  (logical_and_expression
+                                    (bitwise_or_expression
+                                      (bitwise_xor_expression
+                                        (bitwise_and_expression
+                                          (equality_expression
+                                            (relational_expression
+                                              (shift_expression
+                                                (additive_expression
+                                                  (multiplicative_expression
+                                                    (unary_expression
+                                                      (postfix_expression
+                                                        (primary_expression
+                                                          (identifier)))))))))))))))
+                              (assignment_operator)
+                              (assignment_expression
+                                (conditional_expression
+                                  (logical_or_expression
+                                    (logical_and_expression
+                                      (bitwise_or_expression
+                                        (bitwise_xor_expression
+                                          (bitwise_and_expression
+                                            (equality_expression
+                                              (relational_expression
+                                                (shift_expression
+                                                  (additive_expression
+                                                    (multiplicative_expression
+                                                      (unary_expression
+                                                        (postfix_expression
+                                                          (primary_expression
+                                                            (literal
+                                                              (number)))))))))))))))))))))))))))))
+      (statement
+        (return_statement)))))
+
+==================
+structures, expressions, and switch
+==================
+struct Point {
+    float x, y;
+};
+
+int Sum(struct Point p)
+{
+    switch (p.x > 0.0f) {
+        case TRUE:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+---
+
+(source_file
+  (struct_definition
+    (identifier)
+    (struct_field
+      (type_specifier
+        (builtin_type))
+      (declarator
+        (identifier))
+      (declarator
+        (identifier))))
+  (function_definition
+    (type_specifier
+      (builtin_type))
+    (identifier)
+    (parameter_list
+      (parameter
+        (type_specifier
+          (identifier))
+        (identifier)))
+    (block
+      (statement
+        (switch_statement
+          (expression
+            (assignment_expression
+              (conditional_expression
+                (logical_or_expression
+                  (logical_and_expression
+                    (bitwise_or_expression
+                      (bitwise_xor_expression
+                        (bitwise_and_expression
+                          (equality_expression
+                            (relational_expression
+                              (shift_expression
+                                (additive_expression
+                                  (multiplicative_expression
+                                    (unary_expression
+                                      (postfix_expression
+                                        (postfix_expression
+                                          (primary_expression
+                                            (identifier)))
+                                        (identifier))))))
+                              (shift_expression
+                                (additive_expression
+                                  (multiplicative_expression
+                                    (unary_expression
+                                      (postfix_expression
+                                        (primary_expression
+                                          (literal
+                                            (number))))))))))))))))))
+          (case_statement
+            (expression
+              (assignment_expression
+                (conditional_expression
+                  (logical_or_expression
+                    (logical_and_expression
+                      (bitwise_or_expression
+                        (bitwise_xor_expression
+                          (bitwise_and_expression
+                            (equality_expression
+                              (relational_expression
+                                (shift_expression
+                                  (additive_expression
+                                    (multiplicative_expression
+                                      (unary_expression
+                                        (postfix_expression
+                                          (primary_expression
+                                            (literal
+                                              (boolean))))))))))))))))))
+            (statement
+              (return_statement
+                (expression
+                  (assignment_expression
+                    (conditional_expression
+                      (logical_or_expression
+                        (logical_and_expression
+                          (bitwise_or_expression
+                            (bitwise_xor_expression
+                              (bitwise_and_expression
+                                (equality_expression
+                                  (relational_expression
+                                    (shift_expression
+                                      (additive_expression
+                                        (multiplicative_expression
+                                          (unary_expression
+                                            (postfix_expression
+                                              (primary_expression
+                                                (literal
+                                                  (number)))))))))))))))))))))
+          (default_statement
+            (statement
+              (return_statement
+                (expression
+                  (assignment_expression
+                    (conditional_expression
+                      (logical_or_expression
+                        (logical_and_expression
+                          (bitwise_or_expression
+                            (bitwise_xor_expression
+                              (bitwise_and_expression
+                                (equality_expression
+                                  (relational_expression
+                                    (shift_expression
+                                      (additive_expression
+                                        (multiplicative_expression
+                                          (unary_expression
+                                            (postfix_expression
+                                              (primary_expression
+                                                (literal
+                                                  (number))))))))))))))))))))))))))

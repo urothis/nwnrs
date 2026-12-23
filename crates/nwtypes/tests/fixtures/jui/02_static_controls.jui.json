@@ -1,0 +1,477 @@
+{
+  "accepts_input": true,
+  "border": true,
+  "closable": true,
+  "collapsed": false,
+  "edge_constraint": null,
+  "font": "",
+  "geometry": {
+    "h": 560.0,
+    "w": 760.0,
+    "x": -1.0,
+    "y": -1.0
+  },
+  "resizable": true,
+  "root": {
+    "children": [
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      },
+      {
+        "children": [
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          },
+          {
+            "border": true,
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "font": "(default)",
+                        "foreground_color": {
+                          "a": 255,
+                          "b": 96,
+                          "g": 190,
+                          "r": 240
+                        },
+                        "height": 32.0,
+                        "id": "gallery_heading",
+                        "label": null,
+                        "text_halign": 0,
+                        "text_valign": 0,
+                        "tooltip": "Literal label and style properties",
+                        "type": "label",
+                        "value": "Static control gallery",
+                        "width": 620.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 32.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "border": true,
+                        "height": 64.0,
+                        "id": "gallery_text",
+                        "label": null,
+                        "scrollbars": 4,
+                        "type": "text",
+                        "value": "This text widget has a border and automatic scrollbars.",
+                        "width": 620.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 64.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "children": [
+                          {
+                            "disabled_tooltip": "Disabled button explanation",
+                            "encouraged": true,
+                            "height": 34.0,
+                            "id": "gallery_button",
+                            "label": "Button",
+                            "type": "button",
+                            "value": null,
+                            "width": 150.0
+                          },
+                          {
+                            "height": 34.0,
+                            "id": "gallery_image_button",
+                            "label": "nui_test",
+                            "type": "button_image",
+                            "value": null,
+                            "width": 120.0
+                          },
+                          {
+                            "height": 34.0,
+                            "id": "gallery_select_button",
+                            "label": "Select",
+                            "type": "button_select",
+                            "value": false,
+                            "width": 150.0
+                          }
+                        ],
+                        "height": 34.0,
+                        "label": null,
+                        "type": "row",
+                        "value": null,
+                        "width": 420.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 34.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "children": [
+                          {
+                            "height": 32.0,
+                            "id": "gallery_check",
+                            "label": "Checked",
+                            "type": "check",
+                            "value": true,
+                            "width": 150.0
+                          },
+                          {
+                            "height": 32.0,
+                            "id": "gallery_slider",
+                            "label": null,
+                            "max": 10,
+                            "min": 0,
+                            "step": 1,
+                            "type": "slider",
+                            "value": 5,
+                            "width": 150.0
+                          },
+                          {
+                            "height": 32.0,
+                            "id": "gallery_slider_float",
+                            "label": null,
+                            "max": 1.0,
+                            "min": 0.0,
+                            "step": 0.10000000149011612,
+                            "type": "sliderf",
+                            "value": 0.5,
+                            "width": 150.0
+                          },
+                          {
+                            "height": 26.0,
+                            "id": "gallery_progress",
+                            "label": null,
+                            "type": "progress",
+                            "value": 0.75,
+                            "width": 150.0
+                          }
+                        ],
+                        "height": 32.0,
+                        "label": null,
+                        "type": "row",
+                        "value": null,
+                        "width": 600.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 32.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "enabled": true,
+                        "height": 32.0,
+                        "id": "gallery_textedit",
+                        "label": "Enter text",
+                        "max": 128,
+                        "multiline": false,
+                        "type": "textedit",
+                        "value": "Initial value",
+                        "visible": true,
+                        "width": 620.0,
+                        "wordwrap": true
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 32.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "elements": [
+                          [
+                            "First",
+                            1
+                          ],
+                          [
+                            "Second",
+                            2
+                          ]
+                        ],
+                        "height": 32.0,
+                        "id": "gallery_combo",
+                        "label": null,
+                        "type": "combo",
+                        "value": 1,
+                        "width": 320.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 32.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "children": [
+                          {
+                            "direction": 0,
+                            "elements": [
+                              "Alpha",
+                              "Beta",
+                              "Gamma"
+                            ],
+                            "height": 35.0,
+                            "id": "gallery_options",
+                            "label": null,
+                            "type": "options",
+                            "value": 0,
+                            "width": 200.0
+                          },
+                          {
+                            "direction": 0,
+                            "elements": [
+                              "Alpha",
+                              "Beta",
+                              "Gamma"
+                            ],
+                            "height": 35.0,
+                            "id": "gallery_tabbar",
+                            "label": null,
+                            "type": "tabbar",
+                            "value": 1,
+                            "width": 240.0
+                          }
+                        ],
+                        "height": 35.0,
+                        "label": null,
+                        "type": "row",
+                        "value": null,
+                        "width": 560.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 35.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 6.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "children": [
+                          {
+                            "height": 180.0,
+                            "id": "gallery_color",
+                            "label": null,
+                            "type": "color_picker",
+                            "value": {
+                              "a": 255,
+                              "b": 192,
+                              "g": 128,
+                              "r": 64
+                            },
+                            "width": 220.0
+                          },
+                          {
+                            "height": 180.0,
+                            "id": "gallery_image",
+                            "image_aspect": 0,
+                            "image_halign": 0,
+                            "image_region": {
+                              "h": 64.0,
+                              "w": 64.0,
+                              "x": 0.0,
+                              "y": 0.0
+                            },
+                            "image_valign": 0,
+                            "label": null,
+                            "type": "image",
+                            "value": "nui_test",
+                            "width": 240.0
+                          }
+                        ],
+                        "height": 180.0,
+                        "label": null,
+                        "type": "row",
+                        "value": null,
+                        "width": 460.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 180.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  }
+                ],
+                "height": 500.0,
+                "label": null,
+                "type": "col",
+                "value": null,
+                "width": 680.0
+              }
+            ],
+            "height": 500.0,
+            "label": null,
+            "scrollbars": 0,
+            "type": "group",
+            "value": null,
+            "width": 680.0
+          },
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          }
+        ],
+        "height": 500.0,
+        "label": null,
+        "type": "row",
+        "value": null
+      },
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      }
+    ],
+    "label": null,
+    "type": "col",
+    "value": null
+  },
+  "size_constraint": null,
+  "title": "Static Controls",
+  "transparent": false,
+  "version": 1
+}

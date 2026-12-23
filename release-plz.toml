@@ -1,7 +1,47 @@
 [workspace]
-dependencies_update = true
+changelog_path = "./CHANGELOG.md"
+dependencies_update = false
 pr_labels = ["release"]
 release_always = false
 
+[[package]]
+name = "nwtypes"
+version_group = "nwnrs"
+
+[[package]]
+name = "nwscript-macros"
+version_group = "nwnrs"
+
+[[package]]
+name = "nwscript"
+version_group = "nwnrs"
+
+[[package]]
+name = "nwpkg"
+version_group = "nwnrs"
+
+[[package]]
+name = "nwlsp"
+version_group = "nwnrs"
+
+[[package]]
+name = "tree-sitter-nwscript"
+version_group = "nwnrs"
+
 [changelog]
 protect_breaking_commits = true
+body = """
+## `{{ package }}` - [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
+
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+
+{% for commit in commits %}
+{%- if commit.scope -%}
+- *({{ commit.scope }})* {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}{%- if commit.links %} ({% for link in commit.links %}[{{ link.text }}]({{ link.href }}) {% endfor -%}){% endif %}
+{% else -%}
+- {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}
+{% endif -%}
+{% endfor %}
+{% endfor %}
+"""

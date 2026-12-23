@@ -1,0 +1,64 @@
+# Compare NWScript compilers
+
+These tests build a C++14 helper from `neverwinter.nim` only when requested.
+Set `NWN_ROOT` and `NWN_HOME` if automatic game and user directory discovery fails.
+Point the helper at a separate checkout.
+
+```bash
+export NWNRS_REFERENCE_NWSCRIPT_DIR=/absolute/path/to/neverwinter.nim/neverwinter/nwscript
+cargo test -p nwscript --test reference -- --ignored
+```
+
+Append a test name to run just one comparison.
+
+| Test | Checks |
+| --- | --- |
+| `vanilla_bytecode_parity` | Acceptance, signed rejection codes and exact NCS bytes for the English game scripts |
+| `native_error_parity` | Native diagnostic codes for parser and compiler fixtures |
+| `lowered_bytecode_parity` | Bytecode after lowering enums, aliases, `match`, `static_assert` and switches |
+
+Both compilers use O1 without NDB. Message wording can differ. The corpus
+must contain 4,144 unique case-insensitive NSS names including `nwscript.nss`
+from `nwn_base`, `nwn_base_loc`, `nwn_retail` and `nwn_retail_loc`.
+Overrides, NWSync and extra archives or directories are excluded.
+
+Before reporting mismatches, the corpus test writes `summary.md`,
+`corpus-manifest.tsv` (sorted names and input hashes) and `results.tsv`
+(origins, codes, hashes, lengths and first differing bytes) under
+`target/reference/reports/`. Set `NWNRS_AUDIT_OUTPUT` to change the directory.
+
+## Recorded runs
+
+Both runs used corpus SHA-256
+`9c4ef0c9b8ea742baa97c519a8fd10c3167b9e0a8d9c40b530b8494285dcaffd`.
+Both compilers accepted the same 4,000 scripts and agreed on all 144 rejections.
+
+On 2026-12-23 both focused tests passed. The corpus test failed with 3,998
+exact matches. Two outputs had equal lengths but different bytes. The local
+C++ revision could not be verified.
+
+| Script | Output bytes | First differing offset |
+|---|---:|---:|
+| `x0_ch_hen_death` | 40,376 | 40,273 |
+| `x1_playerrest` | 4,798 | 619 |
+
+### August 23, 2026
+
+All 4,000 outputs matched on game build `r1284`
+(`26c6e57364a45246e3b58e4f2c49366df72d15db`), `neverwinter.nim`
+`db755db7fdfa3e4245e30b2aebfbae6e75b6ea77` and a Rust tree based on
+`d17471538407b157e01f8eeba42b091680e57655`. The C++ optimization mask was `0x1`.
+
+The reference compiler reported the following errors.
+
+- 92 returned `-623` because they are include or library sources without a
+  `main()` or `StartingConditional()` entrypoint.
+- 25 returned `-582` for declarations without a type.
+- 15 returned `-622` for undefined identifiers.
+- 7 returned `-566` for an unknown compiler state in malformed legacy input.
+- 1 returned `-6804` for a case label jumping over a declaration.
+- 1 returned `-617` for a function definition/implementation mismatch.
+- 1 returned `-603` for a missing included file.
+- 1 returned `-567` for an invalid declaration type; this is `nwscript.nss`,
+  the compiler language specification rather than an executable script.
+- 1 returned `-565` while parsing a malformed variable list.

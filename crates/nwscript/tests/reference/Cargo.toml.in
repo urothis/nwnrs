@@ -1,0 +1,28 @@
+# Materialized in target/reference only when an ignored test runs.
+[workspace]
+
+[package]
+name = "nwscript-reference"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "../../crates/nwscript/tests/reference/build.rs"
+
+[dependencies]
+nwscript = { path = "../../crates/nwscript", default-features = false, features = ["extension"] }
+nwtypes = { path = "../../crates/nwtypes", features = ["install"] }
+
+[build-dependencies]
+cc = "1"
+
+[[bin]]
+name = "corpus"
+path = "../../crates/nwscript/tests/reference/corpus.rs"
+
+[[bin]]
+name = "diagnostics"
+path = "../../crates/nwscript/tests/reference/diagnostics.rs"
+
+[[bin]]
+name = "extensions"
+path = "../../crates/nwscript/tests/reference/extensions.rs"

@@ -1,91 +1,81 @@
 #![forbid(unsafe_code)]
 #![doc = include_str!("../README.md")]
 
-extern crate self as nwnrs_nwscript;
+extern crate self as nwscript;
 
-mod ast;
-mod codegen;
-mod diag;
-mod driver;
-mod float_literal;
-mod graphviz;
-mod hash;
-mod hir;
-mod int_literal;
-mod langspec;
-mod lexer;
-mod ncs;
-mod ndb;
-mod nwasm;
-mod opt;
-mod parser;
-mod preprocess;
-mod script_string;
-mod sema;
-mod session;
-mod source;
-mod token;
-mod vm;
+/// Compiler-neutral cancellation, path, and source-identity utilities.
+pub mod utils;
 
-pub use ast::*;
-pub use codegen::*;
-pub use diag::*;
-pub use driver::*;
-pub use graphviz::*;
-pub use hash::*;
-pub use hir::*;
-pub use langspec::*;
-pub use lexer::*;
-pub use ncs::*;
-pub use ndb::*;
-pub use nwasm::*;
-pub use parser::*;
-pub use preprocess::*;
-pub use script_string::*;
-pub use sema::*;
-pub use session::*;
-pub use source::*;
-pub use token::*;
-pub use vm::*;
+pub use utils::*;
 
-/// Common imports for consumers of this crate.
-pub mod prelude {
-    pub use crate::{
-        AssignmentOp, BatchCompileEntry, BatchCompileError, BatchCompileOptions,
-        BatchCompileReport, BatchCompileStatus, BinaryOp, BlockStmt, BuiltinConstant,
-        BuiltinFunction, BuiltinParameter, BuiltinType, BuiltinValue, CaseStmt, CodegenError,
-        CompileArtifacts, CompileError, CompileFileOutcome, CompileOptions, CompilerDriverError,
-        CompilerDriverOptions, CompilerErrorCode, CompilerHost, CompilerHostError, CompilerSession,
-        CompilerSessionError, CompilerSessionOptions, DEFAULT_LANGSPEC_SCRIPT_NAME, Declaration,
-        DefaultStmt, DirectoryCompilerHost, DoWhileStmt, Expr, ExprKind, ExpressionStmt,
-        FileSystemScriptResolver, ForStmt, FunctionDecl, HirBlock, HirCallTarget, HirDeclarator,
-        HirDeclareStmt, HirDoWhileStmt, HirExpr, HirExprKind, HirField, HirForStmt, HirFunction,
-        HirGlobal, HirIfStmt, HirLocal, HirLocalId, HirLocalKind, HirLowerError, HirModule,
-        HirParameter, HirReturnStmt, HirStmt, HirStruct, HirSwitchStmt, HirValueRef, IfStmt,
-        IncludeDirective, Keyword, LangSpec, LangSpecError, Lexer, LexerError, MAX_TOKEN_LENGTH,
-        MagicLiteral, NCS_BINARY_HEADER_SIZE, NCS_HEADER, NCS_OPERATION_BASE_SIZE,
-        NW_SCRIPT_BINARY_RES_TYPE, NW_SCRIPT_DEBUG_RES_TYPE, NW_SCRIPT_SOURCE_RES_TYPE, NamedItem,
-        NcsAsmError, NcsAsmLine, NcsAuxCode, NcsDisassemblyOptions, NcsHeader, NcsHeaderError,
-        NcsInstruction, NcsOpcode, NcsReadError, Ndb, NdbError, NdbFile, NdbFunction, NdbLine,
-        NdbStruct, NdbStructField, NdbType, NdbVariable, OptimizationFlag, OptimizationFlags,
-        OptimizationLevel, Parameter, ParseError, ParserError, PreprocessError, PreprocessedSource,
-        ResolvedParseError, ReturnStmt, Script, ScriptResolver, ScriptString, SemanticError,
-        SemanticField, SemanticFunction, SemanticGlobal, SemanticModel, SemanticOptions,
-        SemanticParameter, SemanticStruct, SemanticType, SimpleStmt, SourceBundle, SourceError,
-        SourceFile, SourceId, SourceLoadOptions, SourceLocation, SourceMap, Span, Stmt, StructDecl,
-        StructFieldDecl, SwitchStmt, Token, TokenKind, TopLevelItem, TypeKind, TypeSpec, UnaryOp,
-        VarDeclarator, Vm, VmCommandHandler, VmEngineStructureComparer, VmEngineStructureFactory,
-        VmEngineStructureValue, VmError, VmFunctionInfo, VmObjectId, VmRunOptions, VmScript,
-        VmSituation, VmSourceLocation, VmStepOutcome, VmTraceEvent, VmTraceHook, VmValue,
-        WhileStmt, analyze_script, analyze_script_with_options, assemble_ncs_bytes,
-        assemble_ncs_text, compile_file_with_host, compile_hir_to_ncs, compile_paths,
-        compile_script, compile_script_with_source_map, compile_source_bundle, decode_ncs_header,
-        decode_ncs_instructions, disassemble_ncs, encode_ncs_instructions, lex_bytes, lex_source,
-        lex_text, load_langspec, load_source_bundle, lower_to_hir, nwscript_string_hash,
-        nwscript_string_hash_bytes, parse_bytes, parse_langspec, parse_langspec_bytes,
-        parse_langspec_from_source_map, parse_ndb_str, parse_resolved_script, parse_source,
-        parse_source_bundle, parse_text, parse_tokens, preprocess_source_bundle, read_ndb,
-        render_disassembly_lines, render_ncs_disassembly, render_ncs_disassembly_with_ndb,
-        render_script_graphviz, write_ndb,
+/// The NWScript compiler, bytecode tooling, and debugger implementation.
+///
+/// This module is available when the `compiler` feature is enabled.
+#[cfg(feature = "compiler")]
+pub mod compiler;
+
+/// Balanced NWScript token trees shared by compiler extensions and host-side
+/// source construction.
+#[cfg(feature = "compiler")]
+mod token_stream;
+#[cfg(feature = "compiler")]
+pub use token_stream::*;
+
+/// Canonical byte rendering shared by compiler extensions and host-side source
+/// construction.
+#[cfg(feature = "compiler")]
+mod token_render;
+#[cfg(feature = "compiler")]
+pub use token_render::{render_nwscript_tokens, render_nwscript_tokens_bytes};
+
+/// Host-side construction of Windows-1252 NWScript source fragments.
+// `NwScriptSource` is also the extension generator's byte-first output type,
+// so the neutral source/token layer follows `compiler`. The procedural macro
+// facade itself remains gated by the independent `inline` feature below.
+#[cfg(feature = "compiler")]
+mod inline_source;
+#[cfg(feature = "compiler")]
+pub use inline_source::*;
+/// Embeds and composes NWScript source in Rust.
+#[cfg(feature = "inline")]
+pub use nwscript_macros::nwscript;
+/// Declares typed NWScript family schemas.
+#[cfg(feature = "declarations")]
+pub use nwscript_macros::{nwnrs_event, nwnrs_operation};
+
+/// Typed declarations consumed by the NWScript family generator.
+#[cfg(feature = "declarations")]
+mod declarations;
+#[cfg(feature = "declarations")]
+pub use declarations::*;
+
+/// Common imports for host-side inline NWScript generation.
+///
+/// This module is available with the `inline` feature, which is enabled by
+/// default.
+#[cfg(feature = "inline")]
+pub mod prelude;
+
+/// Implementation details referenced by the published proc-macro expansion.
+#[cfg(feature = "inline")]
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::inline_source::{
+        CheckRepeatIterator, HasRepeatIterator, NwDocBuilder, NwScriptBuilder,
+        NwScriptSourceBuilder, RepeatItem, RepeatScalar, repeat_ext, static_source,
     };
 }
+
+// Compiler implementation modules historically address shared compiler items
+// through `crate::...`. Keep that path private to the crate without exposing
+// the compiler's API at the package root.
+#[cfg(feature = "compiler")]
+pub(crate) use compiler::*;
+
+/// Source-language extensions lowered into strict vanilla NWScript.
+///
+/// This module is available when the `extension` feature is enabled. Enabling
+/// it also enables `compiler`; the compiler feature never enables or depends
+/// on this module.
+#[cfg(feature = "extension")]
+pub mod extension;

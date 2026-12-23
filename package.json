@@ -1,0 +1,21 @@
+{
+  "name": "nwnrs-workspace",
+  "private": true,
+  "packageManager": "npm@12.2.3",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "grammars/tree-sitter-nwscript"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.27.3"
+  },
+  "allowScripts": {
+    "tree-sitter-cli@0.27.3": true,
+    "tree-sitter@0.25.1": true
+  }
+}

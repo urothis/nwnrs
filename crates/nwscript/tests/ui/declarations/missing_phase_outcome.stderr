@@ -1,0 +1,5 @@
+error: event phase `After` is missing an outcome in `outcomes(...)`
+ --> tests/ui/declarations/missing_phase_outcome.rs:7:20
+  |
+7 |     phases(Before, After),
+  |                    ^^^^^

@@ -1,12 +1,13 @@
 use std::{
     ffi::OsStr,
     fs::{self, File},
-    io::{Cursor, Write},
+    io::Write,
     path::Path,
 };
 
 use image::{DynamicImage, ImageFormat, RgbaImage};
-use nwnrs_types::{install, prelude::*};
+use nwpkg::ResourceIdentity;
+use nwtypes::{encoding::NwnTextContext, install, prelude::*};
 use tracing::info;
 
 use crate::{args::ConvertCmd, util::ensure_output_file_ready};
@@ -52,6 +53,12 @@ pub(crate) fn run_convert(cmd: &ConvertCmd) -> Result<(), String> {
     Ok(())
 }
 
+fn convert_text_context(cmd: &ConvertCmd) -> Result<NwnTextContext, String> {
+    let language =
+        localization::resolve_language(&cmd.language).map_err(|error| error.to_string())?;
+    Ok(NwnTextContext::for_language_id(language.id()))
+}
+
 fn is_obj_conversion(output: &Path) -> Result<bool, String> {
     Ok(output_extension(output)? == "obj")
 }
@@ -75,12 +82,13 @@ fn run_convert_obj(cmd: &ConvertCmd) -> Result<(), String> {
 
     match input_ext.as_str() {
         "mdl" => {
-            let scene = mdl::NwnScene::from_auto_file(&cmd.input).map_err(|error| {
-                format!(
-                    "failed to parse {} as scene MDL: {error}",
-                    cmd.input.display()
-                )
-            })?;
+            let scene = mdl::NwnScene::from_auto_file(&cmd.input, convert_text_context(cmd)?)
+                .map_err(|error| {
+                    format!(
+                        "failed to parse {} as scene MDL: {error}",
+                        cmd.input.display()
+                    )
+                })?;
             let scene = snapshot_scene_for_export(&scene, cmd)?;
             let mut output_file = File::create(output)
                 .map_err(|error| format!("failed to create {}: {error}", output.display()))?;
@@ -88,7 +96,7 @@ fn run_convert_obj(cmd: &ConvertCmd) -> Result<(), String> {
                 .map_err(|error| format!("failed to write {}: {error}", output.display()))
         }
         "utc" => {
-            let root = read_gff_root_from_file(&cmd.input)?;
+            let root = read_gff_root_from_file(&cmd.input, convert_text_context(cmd)?)?;
             let mut resman = build_install_resman(cmd)?;
             let composed =
                 mdl::compose_player_creature_from_utc(&mut resman, &root).map_err(|error| {
@@ -125,7 +133,7 @@ fn run_convert_model(cmd: &ConvertCmd) -> Result<(), String> {
         return Err("mdl conversion to obj should have been handled earlier".to_string());
     }
 
-    let parsed = mdl::ParsedModel::from_file(&cmd.input)
+    let parsed = mdl::ParsedModel::from_file(&cmd.input, convert_text_context(cmd)?)
         .map_err(|error| format!("failed to parse {} as MDL: {error}", cmd.input.display()))?;
     let mut output_bytes = Vec::new();
 
@@ -158,7 +166,7 @@ fn run_convert_model(cmd: &ConvertCmd) -> Result<(), String> {
                     cmd.input.display()
                 )
             })?;
-            mdl::write_ascii_model(&mut output_bytes, &ascii)
+            mdl::write_ascii_model(&mut output_bytes, &ascii, convert_text_context(cmd)?)
                 .map_err(|error| format!("failed to encode {}: {error}", output.display()))?;
         }
     }
@@ -261,17 +269,24 @@ fn parse_dds_format(value: &str) -> Result<dds::DdsFormat, String> {
 }
 
 fn output_extension(path: &Path) -> Result<String, String> {
+    if let Ok(identity) = ResourceIdentity::from_path(path) {
+        return Ok(identity.kind.extension().to_string());
+    }
     path.extension()
         .and_then(OsStr::to_str)
         .map(str::to_ascii_lowercase)
         .ok_or_else(|| format!("failed to infer format from {}", path.display()))
 }
 
-fn read_gff_root_from_file(path: &Path) -> Result<gff::GffRoot, String> {
+fn read_gff_root_from_file(
+    path: &Path,
+    text_context: NwnTextContext,
+) -> Result<gff::GffRoot, String> {
     let bytes = std::fs::read(path)
         .map_err(|error| format!("failed to read {}: {error}", path.display()))?;
-    gff::read_gff_root(&mut Cursor::new(bytes))
-        .map_err(|error| format!("failed to parse {}: {error}", path.display()))
+    let document = gff::GffDocument::from_bytes(&bytes, text_context)
+        .map_err(|error| format!("failed to parse {}: {error}", path.display()))?;
+    Ok(document.root().clone())
 }
 
 fn build_install_resman(cmd: &ConvertCmd) -> Result<resman::ResMan, String> {
@@ -330,16 +345,17 @@ fn run_list_animations(cmd: &ConvertCmd) -> Result<(), String> {
     let input_ext = output_extension(&cmd.input)?;
     let animations = match input_ext.as_str() {
         "mdl" => {
-            let scene = mdl::NwnScene::from_auto_file(&cmd.input).map_err(|error| {
-                format!(
-                    "failed to parse {} as scene MDL: {error}",
-                    cmd.input.display()
-                )
-            })?;
+            let scene = mdl::NwnScene::from_auto_file(&cmd.input, convert_text_context(cmd)?)
+                .map_err(|error| {
+                    format!(
+                        "failed to parse {} as scene MDL: {error}",
+                        cmd.input.display()
+                    )
+                })?;
             mdl::scene_animation_names(&scene)
         }
         "utc" => {
-            let root = read_gff_root_from_file(&cmd.input)?;
+            let root = read_gff_root_from_file(&cmd.input, convert_text_context(cmd)?)?;
             let mut resman = build_install_resman(cmd)?;
             let composed =
                 mdl::compose_player_creature_from_utc(&mut resman, &root).map_err(|error| {
@@ -403,21 +419,23 @@ mod tests {
     use std::{
         error::Error,
         fs,
+        io::Cursor,
         path::{Path, PathBuf},
         time::{SystemTime, UNIX_EPOCH},
     };
 
     use image::{DynamicImage, ImageFormat, RgbImage, RgbaImage};
-    use nwnrs_types::{
-        prelude::{dds, mdl, tga},
+    use nwtypes::{
+        encoding::NwnTextContext,
+        prelude::{dds, gff, mdl, tga},
         resman::CachePolicy,
         test_support::{
             demand_resource, materialize_bytes_to_temp_file, materialize_resource_to_temp_file,
-            require_game_resource, skip_if_game_resources_unavailable,
+            propagate_game_resource_error, require_game_resource,
         },
     };
 
-    use super::run_convert;
+    use super::{output_extension, read_gff_root_from_file, run_convert};
     use crate::args::ConvertCmd;
 
     fn base_convert_cmd(input: PathBuf, output: PathBuf) -> ConvertCmd {
@@ -435,6 +453,48 @@ mod tests {
             input,
             output: Some(output),
         }
+    }
+
+    #[test]
+    fn compound_resource_extensions_are_resolved_by_native_identity() {
+        assert_eq!(
+            output_extension(Path::new("plot.ptm.json")).expect("PTM extension"),
+            "ptm"
+        );
+        assert_eq!(
+            output_extension(Path::new("template.PTT.JSON")).expect("PTT extension"),
+            "ptt"
+        );
+        assert_eq!(
+            output_extension(Path::new("hero.UTC.JSON")).expect("UTC extension"),
+            "utc"
+        );
+        assert_eq!(
+            output_extension(Path::new("tiles.set")).expect("SET extension"),
+            "set"
+        );
+    }
+
+    #[test]
+    fn gff_reader_accepts_binary_and_compound_json_sources() -> Result<(), Box<dyn Error>> {
+        let directory = unique_test_dir("convert-gff-document");
+        let root = gff::GffRoot::new("PTM ");
+        let mut binary = Cursor::new(Vec::new());
+        gff::write_gff_root(&mut binary, &root, NwnTextContext::english())?;
+        let binary_path = directory.join("plot.ptm");
+        fs::write(&binary_path, binary.into_inner())?;
+
+        let json_path = directory.join("plot.ptm.json");
+        fs::write(&json_path, gff::gff_root_to_json_bytes(&root)?)?;
+        assert_eq!(
+            read_gff_root_from_file(&binary_path, NwnTextContext::english())?.file_type,
+            "PTM "
+        );
+        assert_eq!(
+            read_gff_root_from_file(&json_path, NwnTextContext::english())?.file_type,
+            "PTM "
+        );
+        Ok(())
     }
 
     fn unique_test_dir(label: &str) -> PathBuf {
@@ -580,14 +640,15 @@ mod tests {
     fn convert_supports_compiled_mdl_to_ascii() -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {
             Ok(path) => path,
-            Err(error) => return skip_if_game_resources_unavailable(error),
+            Err(error) => return propagate_game_resource_error(error),
         };
         let output = unique_test_dir("convert-compiled-mdl-to-ascii").join("a_ba2_ascii.mdl");
 
         run_convert(&base_convert_cmd(input, output.clone()))
             .expect("convert compiled mdl to ascii");
 
-        let ascii = mdl::AsciiModel::from_file(&output).expect("read canonical ascii mdl");
+        let ascii = mdl::AsciiModel::from_file(&output, NwnTextContext::english())
+            .expect("read canonical ascii mdl");
         assert_eq!(ascii.geometry_name, "a_ba2");
         assert!(!ascii.to_text().contains("# nwnrs-compiled-source begin"));
         Ok(())
@@ -597,7 +658,7 @@ mod tests {
     fn convert_supports_ascii_mdl_to_compiled() -> Result<(), Box<dyn Error>> {
         let input = match canonical_ascii_mdl_fixture_path() {
             Ok(path) => path,
-            Err(error) => return skip_if_game_resources_unavailable(error),
+            Err(error) => return propagate_game_resource_error(error),
         };
         let output = unique_test_dir("convert-ascii-mdl-to-compiled").join("a_ba2_compiled.mdl");
 
@@ -634,7 +695,7 @@ mod tests {
     fn unchanged_compiled_ascii_compiled_conversion_is_byte_exact() -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {
             Ok(path) => path,
-            Err(error) => return skip_if_game_resources_unavailable(error),
+            Err(error) => return propagate_game_resource_error(error),
         };
         let original = fs::read(&input)?;
         let temp_dir = unique_test_dir("convert-compiled-ascii-compiled");
@@ -663,7 +724,7 @@ mod tests {
         let binary = mdl::BinaryModel::from_res(&res, CachePolicy::Use)?;
         let ascii = mdl::lower_binary_model_to_ascii(&binary)?;
         let mut bytes = Vec::new();
-        mdl::write_ascii_model(&mut bytes, &ascii)?;
+        mdl::write_ascii_model(&mut bytes, &ascii, NwnTextContext::english())?;
         Ok(materialize_bytes_to_temp_file(&bytes, "a_ba2_ascii.mdl")?)
     }
 
@@ -672,9 +733,9 @@ mod tests {
     -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {
             Ok(path) => path,
-            Err(error) => return skip_if_game_resources_unavailable(error),
+            Err(error) => return propagate_game_resource_error(error),
         };
-        let scene = mdl::NwnScene::from_auto_file(&input)?;
+        let scene = mdl::NwnScene::from_auto_file(&input, NwnTextContext::english())?;
         let available = mdl::scene_animation_names(&scene);
         assert!(!available.is_empty(), "fixture should expose animations");
 

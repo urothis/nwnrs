@@ -1,0 +1,5 @@
+error[E0425]: cannot find value `missing` in this scope
+ --> tests/ui/inline/invalid_missing_binding.rs:5:15
+  |
+5 |         void $missing();
+  |               ^^^^^^^ not found in this scope

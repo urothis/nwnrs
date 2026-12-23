@@ -1,0 +1,5 @@
+error: unknown option `unknown` in `field declaration`
+  --> tests/ui/declarations/unsupported_field_option.rs:13:13
+   |
+13 |     #[nwnrs(unknown = "value")]
+   |             ^^^^^^^

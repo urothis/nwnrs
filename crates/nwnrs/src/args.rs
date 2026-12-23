@@ -12,19 +12,32 @@ pub(crate) struct Cli {
 #[derive(FromArgs)]
 #[argh(subcommand)]
 pub(crate) enum Command {
+    #[cfg(feature = "tooling")]
     Compile(CompileCmd),
+    #[cfg(feature = "tooling")]
     Convert(ConvertCmd),
+    #[cfg(feature = "tooling")]
+    Expand(ExpandCmd),
+    #[cfg(feature = "tooling")]
     Inspect(InspectCmd),
+    #[cfg(feature = "tooling")]
     Init(InitCmd),
+    #[cfg(feature = "tooling")]
     New(NewCmd),
+    #[cfg(feature = "tooling")]
     Pack(PackCmd),
+    #[cfg(feature = "tooling")]
     Unpack(UnpackCmd),
+    #[cfg(feature = "tooling")]
     Nwsync(NwsyncCmd),
+    #[cfg(feature = "tooling")]
+    Nwpkg(NwpkgCmd),
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs, Clone)]
 #[argh(subcommand, name = "compile")]
-/// compile one or more NWScript source files
+/// compile NWScript files
 pub(crate) struct CompileCmd {
     #[argh(switch, short = 'f')]
     /// overwrite existing NCS, NDB, and Graphviz output files
@@ -35,7 +48,7 @@ pub(crate) struct CompileCmd {
     pub(crate) debug: bool,
 
     #[argh(switch)]
-    /// skip main/StartingConditional entrypoint validation
+    /// allow include-only sources without main/StartingConditional
     pub(crate) no_entrypoint_check: bool,
 
     #[argh(option)]
@@ -43,7 +56,7 @@ pub(crate) struct CompileCmd {
     pub(crate) langspec: Option<PathBuf>,
 
     #[argh(option)]
-    /// extra directory to search for #include files; may be repeated
+    /// add an #include directory (repeatable)
     pub(crate) include_dir: Vec<PathBuf>,
 
     #[argh(option, default = "String::from(\"O1\")")]
@@ -67,15 +80,19 @@ pub(crate) struct CompileCmd {
     pub(crate) graphviz_format: String,
 
     #[argh(switch)]
-    /// retain DOT source alongside rendered Graphviz images
+    /// keep the DOT files used to render graphs
     pub(crate) keep_graphviz_dot: bool,
 
     #[argh(switch)]
-    /// compile and report outcomes without writing artifacts
+    /// compile without writing output files
     pub(crate) simulate: bool,
 
+    #[argh(option, default = "String::from(\"text\")")]
+    /// diagnostic output format: text or json
+    pub(crate) diagnostic_format: String,
+
     #[argh(switch, short = 'y')]
-    /// continue compiling remaining inputs after an error
+    /// keep compiling after an error
     pub(crate) continue_on_error: bool,
 
     #[argh(switch, short = 'R')]
@@ -119,6 +136,53 @@ pub(crate) struct CompileCmd {
     pub(crate) paths: Vec<PathBuf>,
 }
 
+#[cfg(feature = "tooling")]
+#[derive(FromArgs, Clone)]
+#[argh(subcommand, name = "expand")]
+/// preprocess includes and print fully expanded NWScript source
+pub(crate) struct ExpandCmd {
+    #[argh(switch, short = 'f')]
+    /// overwrite an existing --output file
+    pub(crate) force: bool,
+
+    #[argh(switch)]
+    /// report each macro invocation and its immediate expansion on stderr
+    pub(crate) trace_macros: bool,
+
+    #[argh(option, short = 'o')]
+    /// write expanded source to this file instead of stdout
+    pub(crate) output: Option<PathBuf>,
+
+    #[argh(option)]
+    /// add an #include directory (repeatable)
+    pub(crate) include_dir: Vec<PathBuf>,
+
+    #[argh(option, default = "16")]
+    /// maximum recursive include depth from 1 through 200
+    pub(crate) max_include_depth: usize,
+
+    #[argh(option)]
+    /// explicit Neverwinter Nights installation root
+    pub(crate) root: Option<PathBuf>,
+
+    #[argh(option)]
+    /// explicit Neverwinter Nights user directory
+    pub(crate) user: Option<PathBuf>,
+
+    #[argh(option, default = "String::from(\"english\")")]
+    /// installation language used for resource lookup
+    pub(crate) language: String,
+
+    #[argh(switch)]
+    /// include the installation override directory in resource lookup
+    pub(crate) load_ovr: bool,
+
+    #[argh(positional)]
+    /// NWScript source file to expand
+    pub(crate) input: PathBuf,
+}
+
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "convert")]
 /// convert supported NWN textures and mdl files
@@ -172,6 +236,7 @@ pub(crate) struct ConvertCmd {
     pub(crate) output: Option<PathBuf>,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "inspect")]
 /// inspect a single NWN resource file by extension
@@ -182,45 +247,43 @@ pub(crate) struct ConvertCmd {
 #[allow(clippy::struct_excessive_bools)]
 pub(crate) struct InspectCmd {
     #[argh(switch)]
-    /// for .ncs input, render internal opcode/aux names instead of canonical
-    /// mnemonics
+    /// for .ncs files, show internal opcode and auxiliary names
     pub(crate) internal_names: bool,
 
     #[argh(option, default = "15")]
-    /// for .ncs input, maximum rendered string length before truncation
+    /// for .ncs files, maximum rendered string length before truncation
     pub(crate) max_string_length: usize,
 
     #[argh(switch)]
-    /// for .ncs input, require a sibling .ndb file
+    /// for .ncs files, require a sibling .ndb file
     pub(crate) require_ndb: bool,
 
     #[argh(switch)]
-    /// for .ncs input, ignore a sibling .ndb file
+    /// for .ncs files, ignore a sibling .ndb file
     pub(crate) no_ndb: bool,
 
     #[argh(switch)]
-    /// for .ncs input, suppress source weaving even when .ndb and source files
-    /// are available
+    /// for .ncs files, hide source lines even when debug data is available
     pub(crate) no_source_weave: bool,
 
     #[argh(switch)]
-    /// for .ncs input, suppress per-function local offsets
+    /// for .ncs files, suppress per-function local offsets
     pub(crate) no_local_offsets: bool,
 
     #[argh(switch)]
-    /// for .ncs input, skip synthetic jump labels
+    /// for .ncs files, omit synthetic jump labels
     pub(crate) no_labels: bool,
 
     #[argh(switch)]
-    /// for .ncs input, suppress global offsets
+    /// for .ncs files, suppress global offsets
     pub(crate) no_offsets: bool,
 
     #[argh(switch)]
-    /// for .ncs input, skip loading nwscript.nss for builtin action names
+    /// for .ncs files, omit nwscript.nss builtin action names
     pub(crate) no_langspec: bool,
 
     #[argh(option)]
-    /// for .ncs input, explicit nwscript.nss path instead of installation
+    /// for .ncs files, explicit nwscript.nss path instead of installation
     /// lookup
     pub(crate) langspec: Option<PathBuf>,
 
@@ -245,6 +308,7 @@ pub(crate) struct InspectCmd {
     pub(crate) path: PathBuf,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "unpack")]
 /// unpack a resource into a directory
@@ -257,18 +321,24 @@ pub(crate) struct UnpackCmd {
     /// overwrite existing output files
     pub(crate) force: bool,
 
+    #[argh(option, default = "String::from(\"english\")")]
+    /// language used for native resource text without embedded language
+    /// metadata
+    pub(crate) language: String,
+
     #[argh(positional)]
     /// input file to unpack
     pub(crate) input: PathBuf,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "init")]
 /// initialize an NWN project in an existing directory
 pub(crate) struct InitCmd {
     #[argh(option)]
-    /// project output kind such as utc, 2da, tlk, ssf, mdl, tga, dds, plt, ncs,
-    /// mod, hak, nwm, erf, or key
+    /// project kind such as utc, 2da, tlk, ssf, mdl, tga, dds, plt, jui,
+    /// ncs, mod, hak, nwm, erf, key, or include
     pub(crate) kind: Option<String>,
 
     #[argh(positional)]
@@ -276,13 +346,14 @@ pub(crate) struct InitCmd {
     pub(crate) path: Option<PathBuf>,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "new")]
 /// create a new NWN project directory
 pub(crate) struct NewCmd {
     #[argh(option)]
-    /// project output kind such as utc, 2da, tlk, ssf, mdl, tga, dds, plt, ncs,
-    /// mod, hak, nwm, erf, or key
+    /// project kind such as utc, 2da, tlk, ssf, mdl, tga, dds, plt, jui,
+    /// ncs, mod, hak, nwm, erf, key, or include
     pub(crate) kind: Option<String>,
 
     #[argh(positional)]
@@ -290,6 +361,7 @@ pub(crate) struct NewCmd {
     pub(crate) path: PathBuf,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs, Clone)]
 #[argh(subcommand, name = "pack")]
 /// pack resources into NWN binary form, including compiling NWScript source
@@ -304,8 +376,7 @@ pub(crate) struct PackCmd {
     pub(crate) debug: bool,
 
     #[argh(switch)]
-    /// skip main/StartingConditional entrypoint validation for compiled .nss
-    /// inputs
+    /// allow include-only .nss inputs without main/StartingConditional
     pub(crate) no_entrypoint_check: bool,
 
     #[argh(option)]
@@ -313,8 +384,7 @@ pub(crate) struct PackCmd {
     pub(crate) langspec: Option<PathBuf>,
 
     #[argh(option)]
-    /// extra directory to search for #include files in compiled .nss inputs;
-    /// may be repeated
+    /// add an #include directory for .nss files (repeatable)
     pub(crate) include_dir: Vec<PathBuf>,
 
     #[argh(option, default = "String::from(\"O1\")")]
@@ -366,6 +436,7 @@ pub(crate) struct PackCmd {
     pub(crate) paths: Vec<PathBuf>,
 }
 
+#[cfg(feature = "tooling")]
 pub(crate) struct KeyPackCmd {
     pub(crate) data_version:        String,
     pub(crate) data_compression:    String,
@@ -384,12 +455,15 @@ pub(crate) struct KeyPackCmd {
     pub(crate) destination:         PathBuf,
 }
 
+#[cfg(feature = "tooling")]
 pub(crate) struct KeyUnpackCmd {
     pub(crate) force:       bool,
     pub(crate) key:         PathBuf,
     pub(crate) destination: PathBuf,
+    pub(crate) language:    nwpkg::ProjectLanguage,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "nwsync")]
 /// nwsync repository utilities
@@ -398,6 +472,7 @@ pub(crate) struct NwsyncCmd {
     pub(crate) command: NwsyncCommand,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand)]
 pub(crate) enum NwsyncCommand {
@@ -407,6 +482,7 @@ pub(crate) enum NwsyncCommand {
     Write(NwsyncWriteCmd),
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "print")]
 /// print manifest contents from a manifest file or nwsync repository
@@ -420,6 +496,7 @@ pub(crate) struct NwsyncPrintCmd {
     pub(crate) input: PathBuf,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "fetch")]
 /// download a manifest and its resources from a remote nwsync server
@@ -433,6 +510,7 @@ pub(crate) struct NwsyncFetchCmd {
     pub(crate) output: Option<PathBuf>,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "prune")]
 /// trim unreferenced data from nwsync repository
@@ -446,6 +524,7 @@ pub(crate) struct NwsyncPruneCmd {
     pub(crate) dry_run: bool,
 }
 
+#[cfg(feature = "tooling")]
 #[derive(FromArgs)]
 #[argh(subcommand, name = "write")]
 /// generate a serverside `NWSync` manifest from directory
@@ -463,7 +542,90 @@ pub(crate) struct NwsyncWriteCmd {
     pub(crate) force: bool,
 }
 
-#[cfg(test)]
+#[cfg(feature = "tooling")]
+#[derive(FromArgs)]
+#[argh(subcommand, name = "nwpkg")]
+/// resolve and maintain nwpkg dependencies
+pub(crate) struct NwpkgCmd {
+    #[argh(subcommand)]
+    pub(crate) command: NwpkgCommand,
+}
+
+#[cfg(feature = "tooling")]
+#[derive(FromArgs)]
+#[argh(subcommand)]
+pub(crate) enum NwpkgCommand {
+    Fetch(NwpkgFetchCmd),
+    Update(NwpkgUpdateCmd),
+    Clean(NwpkgCleanCmd),
+}
+
+#[cfg(feature = "tooling")]
+#[derive(FromArgs)]
+#[argh(subcommand, name = "fetch")]
+/// fetch missing dependency pins and materialize the locked graph
+pub(crate) struct NwpkgFetchCmd {
+    #[argh(option)]
+    /// resolve only this direct dependency and its transitive graph
+    pub(crate) dependency: Option<String>,
+
+    #[argh(option)]
+    /// system Git executable; defaults to NWNRS_GIT or git
+    pub(crate) git: Option<PathBuf>,
+
+    #[argh(option)]
+    /// immutable dependency cache; defaults to NWNRS_PACKAGE_CACHE or platform
+    /// cache
+    pub(crate) cache: Option<PathBuf>,
+
+    #[argh(positional)]
+    /// package directory; defaults to the current directory
+    pub(crate) path: Option<PathBuf>,
+}
+
+#[cfg(feature = "tooling")]
+#[derive(FromArgs)]
+#[argh(subcommand, name = "update")]
+/// preview or apply updated Git dependency pins
+pub(crate) struct NwpkgUpdateCmd {
+    #[argh(option)]
+    /// update only this direct dependency and its transitive graph
+    pub(crate) dependency: Option<String>,
+
+    #[argh(option)]
+    /// system Git executable; defaults to NWNRS_GIT or git
+    pub(crate) git: Option<PathBuf>,
+
+    #[argh(option)]
+    /// immutable dependency cache; defaults to NWNRS_PACKAGE_CACHE or platform
+    /// cache
+    pub(crate) cache: Option<PathBuf>,
+
+    #[argh(switch)]
+    /// atomically apply the displayed update plan to nwpkg.lock
+    pub(crate) apply: bool,
+
+    #[argh(positional)]
+    /// package directory; defaults to the current directory
+    pub(crate) path: Option<PathBuf>,
+}
+
+#[cfg(feature = "tooling")]
+#[derive(FromArgs)]
+#[argh(subcommand, name = "clean")]
+/// remove dependency cache entries unused by this package lock
+pub(crate) struct NwpkgCleanCmd {
+    #[argh(option)]
+    /// immutable dependency cache; defaults to NWNRS_PACKAGE_CACHE or platform
+    /// cache
+    pub(crate) cache: Option<PathBuf>,
+
+    #[argh(positional)]
+    /// package directory; defaults to the current directory
+    pub(crate) path: Option<PathBuf>,
+}
+
+#[cfg(all(test, feature = "tooling"))]
 mod tests {
     use std::path::PathBuf;
 
@@ -490,6 +652,8 @@ mod tests {
                 "32",
                 "--graphviz",
                 "graphs",
+                "--diagnostic-format",
+                "json",
                 "-d",
                 "build",
                 "scripts",
@@ -512,7 +676,41 @@ mod tests {
         assert_eq!(cmd.directory, Some(PathBuf::from("build")));
         assert_eq!(cmd.graphviz, Some(PathBuf::from("graphs")));
         assert_eq!(cmd.graphviz_format, "svg");
+        assert_eq!(cmd.diagnostic_format, "json");
         assert_eq!(cmd.paths, vec![PathBuf::from("scripts")]);
+    }
+
+    #[test]
+    fn parses_expand_command_with_trace_and_resolution_controls() {
+        let cli = Cli::from_args(
+            &["nwnrs"],
+            &[
+                "expand",
+                "--trace-macros",
+                "--include-dir",
+                "inc/a",
+                "--include-dir",
+                "inc/b",
+                "--max-include-depth",
+                "24",
+                "--output",
+                "expanded.nss",
+                "script.nss",
+            ],
+        )
+        .unwrap_or_else(|error| panic!("parse expand args: {error:?}"));
+
+        let Command::Expand(cmd) = cli.command else {
+            panic!("expected expand command");
+        };
+        assert!(cmd.trace_macros);
+        assert_eq!(
+            cmd.include_dir,
+            vec![PathBuf::from("inc/a"), PathBuf::from("inc/b")]
+        );
+        assert_eq!(cmd.max_include_depth, 24);
+        assert_eq!(cmd.output, Some(PathBuf::from("expanded.nss")));
+        assert_eq!(cmd.input, PathBuf::from("script.nss"));
     }
 
     #[test]
@@ -767,7 +965,7 @@ mod tests {
                 "--data-compression",
                 "zstd",
                 "custom_base.key",
-                "docker/data/data",
+                "fixtures/game/data",
             ],
         )
         .unwrap_or_else(|error| panic!("parse pack args: {error:?}"));
@@ -785,7 +983,7 @@ mod tests {
             cmd.paths,
             vec![
                 PathBuf::from("custom_base.key"),
-                PathBuf::from("docker/data/data")
+                PathBuf::from("fixtures/game/data")
             ]
         );
     }

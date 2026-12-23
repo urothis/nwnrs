@@ -1,0 +1,12 @@
+error: declaration is missing required option `outcomes(...)`
+ --> tests/ui/declarations/missing_outcomes.rs:3:1
+  |
+3 | / #[nwnrs_event(
+4 | |     family = Creature,
+5 | |     domain = "ability",
+6 | |     event = "change",
+7 | |     phases(Before, After)
+8 | | )]
+  | |__^
+  |
+  = note: this error originates in the attribute macro `nwnrs_event` (in Nightly builds, run with -Z macro-backtrace for more info)

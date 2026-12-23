@@ -1,0 +1,32 @@
+[package]
+name = "nwscript-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = true
+description = "Procedural macros for embedding generated NWScript source"
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nwscript-macros"
+readme = "README.md"
+keywords = ["nwn", "neverwinter-nights", "nwscript", "macros"]
+categories = ["development-tools::procedural-macro-helpers", "game-development"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+nwtypes = { workspace = true, default-features = false, features = ["encoding"] }
+proc-macro-crate = "3.5.0"
+proc-macro2 = "1.0.107"
+quote = "1.0.47"
+syn = { workspace = true, features = [
+    "clone-impls",
+    "full",
+    "parsing",
+    "printing",
+    "proc-macro",
+] }
+
+[lints]
+workspace = true

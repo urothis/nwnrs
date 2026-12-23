@@ -1,0 +1,10 @@
+error: nwscript! static source is not representable as Windows-1252: failed to encode legacy NWN text with encoding windows-1252
+ --> tests/ui/inline/invalid_unicode.rs:4:29
+  |
+4 |       let _: NwScriptSource = nwscript! {
+  |  _____________________________^
+5 | |         /// This is not representable: 😀
+6 | |     };
+  | |_____^
+  |
+  = note: this error originates in the macro `nwscript` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,13 @@
+error: operation parameter `value` has unsupported NWScript default `value + 1`
+  --> tests/ui/declarations/invalid_default.rs:5:1
+   |
+ 5 | / #[nwnrs_operation(
+ 6 | |     family = Event,
+ 7 | |     domain = Testing,
+ 8 | |     name = "NWNRS_InvalidDefault",
+ 9 | |     dispatch = "Event.InvalidDefault",
+10 | |     return = void
+11 | | )]
+   | |__^
+   |
+   = note: this error originates in the attribute macro `nwnrs_operation` (in Nightly builds, run with -Z macro-backtrace for more info)

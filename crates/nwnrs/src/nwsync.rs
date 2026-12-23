@@ -6,7 +6,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use nwnrs_types::prelude::{resman::ResContainer, *};
+use nwtypes::prelude::{resman::ResContainer, *};
 use reqwest::Url;
 use tracing::{debug, info, instrument};
 
@@ -180,7 +180,7 @@ fn collect_files_recursively(
         let path = entry.path();
 
         if path.is_dir() {
-            // Skip common directories
+            // Version-control metadata is not NWN resource content.
             if matches!(
                 path.file_name().and_then(|n| n.to_str()),
                 Some(".git" | ".svn")
@@ -191,15 +191,14 @@ fn collect_files_recursively(
         } else if path.is_file() {
             // Try to parse as resref
             if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                match resman::ResolvedResRef::from_filename(filename) {
-                    Ok(resolved) => {
-                        entries.push((path, resolved.base().clone()));
-                    }
-                    Err(_) => {
-                        // Skip files that don't have valid resref names
-                        debug!(path = %path.display(), "skipping file with invalid resref name");
-                    }
-                }
+                let resolved =
+                    resman::ResolvedResRef::from_filename(filename).map_err(|error| {
+                        format!(
+                            "invalid resource filename in nwsync input {}: {error}",
+                            path.display()
+                        )
+                    })?;
+                entries.push((path, resolved.base().clone()));
             }
         }
     }
@@ -303,7 +302,7 @@ pub(crate) fn run_nwsync_fetch(cmd: NwsyncFetchCmd) -> Result<(), String> {
 
     write_stdout_line(&format!("manifest {}", summary.manifest_sha1))?;
     write_stdout_line(&format!("downloaded {}", summary.downloaded))?;
-    write_stdout_line(&format!("skipped {}", summary.skipped))?;
+    write_stdout_line(&format!("reused {}", summary.reused))?;
     write_stdout_line(&format!("output {}", output.display()))?;
     Ok(())
 }
@@ -311,7 +310,7 @@ pub(crate) fn run_nwsync_fetch(cmd: NwsyncFetchCmd) -> Result<(), String> {
 struct FetchSummary {
     manifest_sha1: checksums::Sha1Digest,
     downloaded:    usize,
-    skipped:       usize,
+    reused:        usize,
 }
 
 async fn fetch_manifest_repository(url: &str, output: &Path) -> Result<FetchSummary, String> {
@@ -342,14 +341,14 @@ async fn fetch_manifest_repository(url: &str, output: &Path) -> Result<FetchSumm
 
     let mut seen = HashSet::new();
     let mut downloaded = 0_usize;
-    let mut skipped = 0_usize;
+    let mut reused = 0_usize;
     for entry in manifest.entries() {
         if !seen.insert(entry.sha1) {
             continue;
         }
 
         if repo.contains_resref_data(entry.sha1) {
-            skipped += 1;
+            reused += 1;
             continue;
         }
 
@@ -361,7 +360,7 @@ async fn fetch_manifest_repository(url: &str, output: &Path) -> Result<FetchSumm
         if inserted {
             downloaded += 1;
         } else {
-            skipped += 1;
+            reused += 1;
         }
     }
 
@@ -376,7 +375,7 @@ async fn fetch_manifest_repository(url: &str, output: &Path) -> Result<FetchSumm
     Ok(FetchSummary {
         manifest_sha1,
         downloaded,
-        skipped,
+        reused,
     })
 }
 
@@ -476,10 +475,20 @@ fn manifest_entry_data_url(
 
 #[cfg(test)]
 mod tests {
-    use nwnrs_types::prelude::checksums::parse_sha1_digest;
+    use std::{fs, time::SystemTime};
+
+    use nwtypes::prelude::checksums::parse_sha1_digest;
     use reqwest::Url;
 
-    use super::{manifest_entry_data_url, manifest_repository_base_url};
+    use super::{collect_files_recursively, manifest_entry_data_url, manifest_repository_base_url};
+
+    fn unique_test_dir(prefix: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_else(|error| panic!("clock drift: {error}"))
+            .as_nanos();
+        std::env::temp_dir().join(format!("nwnrs-nwsync-{prefix}-{nanos}"))
+    }
 
     #[test]
     fn manifest_base_url_strips_manifest_path() {
@@ -514,5 +523,20 @@ mod tests {
             url.as_str(),
             "https://example.com/nwsync/data/sha1/01/23/0123456789012345678901234567890123456789"
         );
+    }
+
+    #[test]
+    fn manifest_input_rejects_invalid_resource_filenames() {
+        let root = unique_test_dir("invalid-resource");
+        fs::create_dir_all(&root).unwrap_or_else(|error| panic!("create fixture: {error}"));
+        let invalid = root.join("this-name-is-not-a-valid-resource-name.txt");
+        fs::write(&invalid, b"invalid").unwrap_or_else(|error| panic!("write fixture: {error}"));
+
+        let error = collect_files_recursively(&root, &mut Vec::new())
+            .expect_err("invalid resource must reject nwsync input");
+
+        assert!(error.contains(&invalid.display().to_string()), "{error}");
+        assert!(error.contains("invalid resource filename"), "{error}");
+        let _ = fs::remove_dir_all(root);
     }
 }

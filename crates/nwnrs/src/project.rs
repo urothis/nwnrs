@@ -4,17 +4,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use nwnrs_nwpkg::{
-    ProjectKind, ProjectLayout, write_new_erf_pack_metadata, write_new_key_pack_metadata,
-    write_new_resource_pack_metadata, write_project_manifest,
+use nwpkg::{
+    ProjectKind, ProjectLayout, write_initial_dependency_lock, write_new_erf_pack_metadata,
+    write_new_key_pack_metadata, write_new_resource_pack_metadata, write_project_manifest,
 };
-use nwnrs_types::prelude::*;
+use nwtypes::{encoding::NwnTextContext, prelude::*};
 
 use crate::{
     args::{InitCmd, NewCmd},
     util::{
         Kind, detect_kind, ensure_output_file_ready, ensure_target_dir_ready, infer_erf_type,
-        should_skip_top_level_dir, sorted_dir_entries,
+        is_excluded_vcs_directory, sorted_dir_entries,
     },
 };
 
@@ -33,14 +33,26 @@ pub(crate) fn run_new(cmd: NewCmd) -> Result<(), String> {
 
 fn scaffold_project(target: &Path, kind: &ProjectKind) -> Result<(), String> {
     let project_name = project_name_for_path(target)?;
-    let output_kind = project_output_kind(*kind)?;
     match kind.layout() {
+        ProjectLayout::Include => scaffold_include_project(target, &project_name),
         ProjectLayout::Resource => {
-            scaffold_resource_project(target, &project_name, *kind, output_kind)
+            scaffold_resource_project(target, &project_name, *kind, project_output_kind(*kind)?)
         }
         ProjectLayout::Erf => scaffold_erf_project(target, &project_name, *kind),
         ProjectLayout::Key => scaffold_key_project(target, &project_name, *kind),
-    }
+    }?;
+    write_initial_dependency_lock(target)?;
+    Ok(())
+}
+
+fn scaffold_include_project(target: &Path, project_name: &str) -> Result<(), String> {
+    let file_name = format!("{project_name}.nss");
+    let file_path = target.join(&file_name);
+    ensure_output_file_ready(&file_path, false)?;
+    fs::write(&file_path, format!("/// {project_name} include library.\n"))
+        .map_err(|error| format!("failed to write {}: {error}", file_path.display()))?;
+    write_project_manifest(target, ProjectKind::Include, project_name, ".", false)?;
+    Ok(())
 }
 
 fn resolve_project_kind(kind: Option<String>) -> Result<ProjectKind, String> {
@@ -126,6 +138,7 @@ fn scaffold_resource_project(
 ) -> Result<(), String> {
     let file_name = match output_kind {
         Kind::Ncs => "main.nss".to_string(),
+        Kind::Jui => format!("{}.jui.json", project_name),
         _ => format!("{}.{}", project_name, kind),
     };
     let file_path = target.join(&file_name);
@@ -142,7 +155,8 @@ fn scaffold_resource_project(
     } else {
         kind.as_str()
     };
-    write_new_resource_pack_metadata(target, source_kind, &file_name, false)
+    write_new_resource_pack_metadata(target, source_kind, &file_name, false)?;
+    Ok(())
 }
 
 fn scaffold_erf_project(
@@ -159,7 +173,8 @@ fn scaffold_erf_project(
         &infer_erf_type(Path::new(&format!("placeholder.{kind}")), None),
         erf::ErfVersion::V1,
         false,
-    )
+    )?;
+    Ok(())
 }
 
 fn scaffold_key_project(
@@ -171,7 +186,8 @@ fn scaffold_key_project(
     fs::create_dir_all(&source_root)
         .map_err(|error| format!("failed to create {}: {error}", source_root.display()))?;
     write_project_manifest(target, kind, project_name, "data", false)?;
-    write_new_key_pack_metadata(target, false)
+    write_new_key_pack_metadata(target, false)?;
+    Ok(())
 }
 
 fn write_resource_starter(
@@ -185,7 +201,7 @@ fn write_resource_starter(
         Kind::Gff => {
             let mut bytes = Cursor::new(Vec::new());
             let root = gff::GffRoot::new(gff_file_type_from_extension(manifest_kind));
-            gff::write_gff_root(&mut bytes, &root)
+            gff::write_gff_root(&mut bytes, &root, NwnTextContext::default())
                 .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
             fs::write(path, bytes.into_inner())
                 .map_err(|error| format!("failed to write {}: {error}", path.display()))
@@ -197,7 +213,7 @@ fn write_resource_starter(
                 .set_columns(vec!["Label".to_string()])
                 .map_err(|error| format!("failed to build {}: {error}", path.display()))?;
             table.set_row(0, vec![Some(project_name.to_string())]);
-            twoda::write_twoda(&mut bytes, &table, false)
+            twoda::write_twoda(&mut bytes, &table, false, NwnTextContext::default())
                 .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
             fs::write(path, bytes)
                 .map_err(|error| format!("failed to write {}: {error}", path.display()))
@@ -267,6 +283,19 @@ fn write_resource_starter(
         },
         Kind::Ncs => fs::write(path, "int StartingConditional() { return TRUE; }\n")
             .map_err(|error| format!("failed to write {}: {error}", path.display())),
+        Kind::Jui => {
+            let value = serde_json::json!({
+                "version": 1,
+                "title": project_name,
+                "geometry": { "x": -1.0, "y": -1.0, "w": 640.0, "h": 480.0 },
+                "root": { "type": "col", "children": [] }
+            });
+            let mut bytes = serde_json::to_vec_pretty(&value)
+                .map_err(|error| format!("failed to encode {}: {error}", path.display()))?;
+            bytes.push(b'\n');
+            fs::write(path, bytes)
+                .map_err(|error| format!("failed to write {}: {error}", path.display()))
+        }
         Kind::Erf | Kind::Key => Err(format!(
             "unsupported resource scaffold kind: {}",
             path.display()
@@ -275,6 +304,9 @@ fn write_resource_starter(
 }
 
 fn project_output_kind(kind: ProjectKind) -> Result<Kind, String> {
+    if kind == ProjectKind::Include {
+        return Err("include projects do not produce a packed resource".to_string());
+    }
     detect_kind(Path::new(&format!("placeholder.{kind}")))
         .ok_or_else(|| format!("unsupported project kind: {kind}"))
 }
@@ -285,7 +317,7 @@ fn ensure_init_target_ready(path: &Path) -> Result<(), String> {
             return Err(format!("target is not a directory: {}", path.display()));
         }
         for entry in sorted_dir_entries(path)? {
-            if should_skip_top_level_dir(&entry.path) {
+            if is_excluded_vcs_directory(&entry.path) {
                 continue;
             }
             return Err(format!(
@@ -313,7 +345,7 @@ fn project_name_for_path(path: &Path) -> Result<String, String> {
     {
         return Ok(sanitize_project_name(name));
     }
-    Ok("nwproject".to_string())
+    Ok("nwpkg".to_string())
 }
 
 fn sanitize_project_name(name: &str) -> String {
@@ -328,7 +360,7 @@ fn sanitize_project_name(name: &str) -> String {
         })
         .collect::<String>();
     if sanitized.is_empty() {
-        "nwproject".to_string()
+        "nwpkg".to_string()
     } else {
         sanitized
     }
@@ -355,7 +387,7 @@ int FALSE = 0;
 mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use nwnrs_nwpkg::{read_erf_pack_metadata, read_resource_pack_metadata};
+    use nwpkg::{read_erf_pack_metadata, read_resource_pack_metadata};
 
     use super::*;
 
@@ -365,6 +397,14 @@ mod tests {
             .expect("clock drift before unix epoch")
             .as_nanos();
         std::env::temp_dir().join(format!("nwnrs-{prefix}-{nanos}"))
+    }
+
+    fn assert_empty_dependency_lock(target: &Path) {
+        let lock = nwpkg::read_dependency_lock(target)
+            .expect("read project lock")
+            .expect("dependency lock section");
+        assert!(lock.root.is_empty());
+        assert!(lock.packages.is_empty());
     }
 
     #[test]
@@ -377,7 +417,7 @@ mod tests {
         })
         .expect("scaffold utc project");
 
-        assert!(target.join("nwproject.toml").is_file());
+        assert!(target.join("nwpkg.toml").is_file());
         assert!(target.join("nwpkg.lock").is_file());
         assert!(target.join(format!("{expected_name}.utc")).is_file());
 
@@ -386,6 +426,7 @@ mod tests {
             .expect("resource lock present");
         assert_eq!(metadata.source_kind, "utc");
         assert_eq!(metadata.file_name, format!("{expected_name}.utc"));
+        assert_empty_dependency_lock(&target);
 
         let _ = fs::remove_dir_all(target);
     }
@@ -406,6 +447,7 @@ mod tests {
             .expect("resource lock present");
         assert_eq!(metadata.source_kind, "nss");
         assert_eq!(metadata.file_name, "main.nss");
+        assert_empty_dependency_lock(&target);
 
         let _ = fs::remove_dir_all(target);
     }
@@ -425,6 +467,24 @@ mod tests {
             .expect("read lock")
             .expect("erf lock present");
         assert_eq!(metadata.file_type, "MOD ");
+        assert_empty_dependency_lock(&target);
+
+        let _ = fs::remove_dir_all(target);
+    }
+
+    #[test]
+    fn new_scaffolds_include_project_with_empty_dependency_lock() {
+        let target = unique_test_dir("new-include-project");
+        let expected_name = project_name_for_path(&target).expect("derive project name");
+        run_new(NewCmd {
+            kind: Some("include".to_string()),
+            path: target.clone(),
+        })
+        .expect("scaffold include project");
+
+        assert!(target.join("nwpkg.toml").is_file());
+        assert!(target.join(format!("{expected_name}.nss")).is_file());
+        assert_empty_dependency_lock(&target);
 
         let _ = fs::remove_dir_all(target);
     }

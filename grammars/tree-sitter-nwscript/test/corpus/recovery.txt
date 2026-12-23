@@ -1,0 +1,31 @@
+==================
+incomplete and malformed source remains bounded
+==================
+// Unknown macro names are intentionally accepted by the syntax grammar;
+// nwlsp/compiler diagnostics remain the semantic authority.
+void Broken(int value) {
+    missing!{ value; }
+}
+
+---
+
+(source_file
+  (line_comment)
+  (line_comment)
+  (function_definition
+    (type_specifier
+      (builtin_type))
+    (identifier)
+    (parameter_list
+      (parameter
+        (type_specifier
+          (builtin_type))
+        (identifier)))
+    (block
+      (macro_invocation
+        (identifier)
+        (token_tree_group
+          (token_tree
+            (identifier))
+          (token_tree
+            (operator)))))))
