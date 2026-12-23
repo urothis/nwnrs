@@ -10,6 +10,11 @@ on:
         branches:
             - "main"
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name
+        || github.repository }}-${{ github.head_ref || github.ref_name }}
+    cancel-in-progress: true
+
 jobs:
     welcome:
         runs-on: ubuntu-latest
@@ -19,31 +24,24 @@ jobs:
             - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
               with:
                   script: |
-                      // Get a list of all issues created by the PR opener
-                      // See: https://octokit.github.io/rest.js/#pagination
-                      const creator = context.payload.sender.login
-                      const opts = github.rest.issues.listForRepo.endpoint.merge({
-                        ...context.issue,
-                        creator,
-                        state: 'all'
+                      const author = context.payload.pull_request.user
+                      if (author.type === 'Bot') return
+
+                      const issues = await github.paginate(github.rest.issues.listForRepo, {
+                        ...context.repo,
+                        creator: author.login,
+                        state: 'all',
+                        per_page: 100
                       })
-                      const issues = await github.paginate(opts)
 
-                      for (const issue of issues) {
-                        if (issue.number === context.issue.number) {
-                          continue
-                        }
+                      if (issues.some(issue => issue.pull_request && issue.number < context.issue.number)) return
 
-                        if (issue.pull_request) {
-                          return // Creator is already a contributor.
-                        }
-                      }
-
+                      const guide = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/blob/main/README.md#development`
                       await github.rest.issues.createComment({
+                        ...context.repo,
                         issue_number: context.issue.number,
-                        owner: context.repo.owner,
-                        repo: context.repo.repo,
-                        body: `**Welcome**, new contributor!
-
-                        Please make sure you've read our [contributing guide](https://bevy.org/learn/contribute/introduction), as well as our [policy regarding AI usage](https://bevy.org/learn/contribute/policies/ai/), and we look forward to reviewing your pull request shortly ✨`
+                        body: [
+                          'Welcome to nwnrs! Thanks for your first pull request.',
+                          'Please let us know how you tested your changes and anything you couldn’t check. The [development guide](' + guide + ') lists the commands you can run locally.'
+                        ].join('\n\n')
                       })

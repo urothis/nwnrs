@@ -1,13 +1,15 @@
 ---
 name: Docs Improvement
-about: Help us write better docs to catch common issues!
+about: Report missing, incorrect or confusing documentation
 title: ''
-labels: C-Docs, S-Needs-Triage
+labels: documentation
 assignees: ''
 ---
 
-## How can nwnrs's documentation be improved?
+## Where did you get stuck?
 
-Provide a link to the documentation and describe how it could be improved. In what ways is it incomplete, incorrect, or misleading?
+Link the page or API and describe what you were trying to do.
 
-If you have suggestions on exactly what the new docs should say, feel free to include them here. Alternatively, make the changes yourself and create a pull request.
+## Suggested change
+
+What would have helped? Include an example if useful.

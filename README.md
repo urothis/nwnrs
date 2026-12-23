@@ -3,100 +3,58 @@
 ![nwnrs logo](assets/logo/icon.svg)
 
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](https://github.com/urothis/nwnrs#license)
-[![Crates.io](https://img.shields.io/crates/v/nwnrs.svg)](https://crates.io/crates/nwnrs)
-[![Downloads](https://img.shields.io/crates/d/nwnrs.svg)](https://crates.io/crates/nwnrs)
-[![Docs](https://docs.rs/nwnrs/badge.svg)](https://docs.rs/nwnrs/latest/nwnrs/)
 [![CI](https://github.com/urothis/nwnrs/workflows/CI/badge.svg)](https://github.com/urothis/nwnrs/actions)
 [![Discord](https://img.shields.io/discord/721439329079263232.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/GGneSqUYHU)
 
 Rust tools and libraries for Neverwinter Nights: Enhanced Edition.
 
-## Start Here
+## Try the CLI
 
-- [`nwnrs` rustdoc](https://docs.rs/nwnrs/latest/nwnrs/)
-
-## Quick Start
-
-### CLI
-
-Install:
-
-```bash
+```sh
 cargo install --git https://github.com/urothis/nwnrs --bin nwnrs
+nwnrs inspect adventure.mod
+nwnrs compile -g -o out/script.ncs script.nss
 ```
 
-Usage:
+See the [CLI guide](crates/nwnrs/README.md) for project setup, module editing,
+model conversion and NWSync.
 
-```bash
-nwnrs new --kind utc my_creature
-nwnrs inspect path/to/file.utc
-nwnrs compile -g -o out/script.ncs path/to/script.nss
-nwnrs compile -R -d out scripts/
-nwnrs compile -R -d out --graphviz graphs scripts/
-nwnrs convert input.png output.tga
-nwnrs convert path/to/model.mdl out/model_ascii.mdl
-nwnrs convert out/model_ascii.mdl rebuilt/model.mdl
-nwnrs convert path/to/model.mdl out/model.obj
-nwnrs unpack path/to/module.mod -d out/
-nwnrs pack out/ rebuilt.mod
-```
+## Libraries
 
-### Rust
-
-```toml
-[dependencies]
-nwnrs-types = { git = "https://github.com/urothis/nwnrs" }
-```
-
-```rust
-use nwnrs_types::{
-    gff::{GffRoot, GffValue},
-    twoda::TwoDa,
-};
-
-let mut root = GffRoot::new("UTC ");
-root.put_value("Tag", GffValue::CExoString("nw_chicken".to_string()))?;
-
-let mut table = TwoDa::new();
-table.set_columns(vec!["Label".to_string()])?;
-
-# let _ = (root, table);
-# Ok::<(), Box<dyn std::error::Error>>(())
-```
-
-## Main Parts
-
-- [`nwnrs-types`](./crates/types/README.md): umbrella crate and guided entry
-  point
-- [`nwnrs-types::resman`](./crates/types/src/resman/README.md): shared resource
-  lookup
-- [`nwnrs-types::install`](./crates/types/src/install/README.md): install
-  discovery and conventional layered resource assembly
-- [`nwnrs`](./crates/nwnrs/README.md): command-line inspection, conversion,
-  packing, and unpacking workflows
-- [`nwnrs-nwscript`](./crates/nwscript/README.md): NWScript frontend
-  and compiler
-- [`nwnrs-types::mdl`](./crates/types/src/mdl/README.md): MDL parsing,
-  lowering, composition, and export
-- [`docker`](./docker/README.md): reproducible Linux AMD64/ARM64 dedicated
-  server container images built from internally staged assets
+| Task | Start here |
+| --- | --- |
+| Read and edit game files | [nwtypes](crates/nwtypes/README.md) |
+| Find installed resources | [install](crates/nwtypes/src/install/README.md) and [resman](crates/nwtypes/src/resman/README.md) |
+| Compile, generate or run scripts | [nwscript](crates/nwscript/README.md) and [Rust macros](crates/nwscript/macros/README.md) |
+| Manage projects and dependencies | [nwpkg](crates/nwpkg/README.md) |
+| Run the language server | [nwlsp](crates/nwlsp/README.md) |
+| Parse incomplete scripts | [tree-sitter-nwscript](grammars/tree-sitter-nwscript/README.md) |
+| Render models and blueprints | [nwbevy](crates/bevy/README.md) |
 
 ## Development
 
-Install Rust with [rustup](https://rustup.rs/).
+Install [rustup](https://rustup.rs/). Cargo uses the nightly pinned in
+[rust-toolchain.toml](rust-toolchain.toml). From the workspace root, run
 
-This workspace pins its compiler toolchain through
-[`rust-toolchain.toml`](./rust-toolchain.toml), so a normal `cargo` invocation
-will automatically use the expected nightly once it is installed.
-
-From the repository root, the main validation commands are:
-
-```bash
+```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
 ```
 
+Check the Tree-sitter grammar and Node bindings separately.
+
+```bash
+npm ci
+npm test
+npm run test:pack --workspace=@nwnrs/tree-sitter-nwscript
+```
+
+Install the language server with
+```bash
+cargo install --path crates/nwlsp --bin lsp
+```
+
 ## License
 
-[`GPL-3.0-only`](./LICENSE)
+[GPL-3.0-only](LICENSE)

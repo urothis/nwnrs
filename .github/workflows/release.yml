@@ -2,55 +2,204 @@ name: Release
 
 on:
     push:
-        branches:
-            - main
+        branches: [main]
+    workflow_dispatch:
 
 env:
     CARGO_TERM_COLOR: always
 
 jobs:
+    preflight:
+        name: Release preflight
+        env:
+            CARGO_INCREMENTAL: "0"
+            CARGO_PROFILE_DEV_DEBUG: "0"
+            CARGO_PROFILE_TEST_DEBUG: "0"
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        permissions:
+            contents: read
+        concurrency:
+            group: release-preflight-${{ github.ref }}
+            cancel-in-progress: true
+        outputs:
+            releases_created: ${{ steps.release-plan.outputs.releases_created }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Install pinned Rust toolchain
+              run: rustup toolchain install --profile minimal --no-self-update
+            - name: Validate Rust workspace
+              run: |
+                  cargo fmt --all -- --check
+                  cargo clippy --locked --workspace --all-targets --all-features --features bevy/x11 -- -D warnings
+                  cargo test --locked --workspace --all-targets
+                  cargo doc --locked --workspace --no-deps
+            - name: Validate publish plan
+              id: release-plan
+              uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+              with:
+                  command: release
+                  dry_run: true
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    cli-build:
+        name: nwnrs CLI (${{ matrix.target }})
+        needs: preflight
+        if: >-
+            needs.preflight.outputs.releases_created == 'true'
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 60
+        permissions:
+            contents: read
+        concurrency:
+            group: release-cli-${{ github.ref }}-${{ matrix.target }}
+            cancel-in-progress: true
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { target: linux-x64, runner: ubuntu-24.04, binary: target/release/nwnrs }
+                    - { target: linux-arm64, runner: ubuntu-24.04-arm, binary: target/release/nwnrs }
+                    - { target: darwin-arm64, runner: macos-15, binary: target/release/nwnrs }
+                    - { target: win32-x64, runner: windows-2025, binary: target/release/nwnrs.exe }
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Install pinned Rust toolchain
+              run: rustup toolchain install --profile minimal --no-self-update
+            - name: Resolve synchronized version
+              id: version
+              shell: bash
+              run: |
+                  version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - name: Build CLI
+              run: cargo build --locked --release --package nwnrs --bin nwnrs
+            - name: Package and inspect canonical archive
+              shell: bash
+              run: |
+                  mkdir -p dist/cli
+                  bash .github/actions/package/cli.sh \
+                    '${{ steps.version.outputs.version }}' '${{ matrix.target }}' \
+                    '${{ matrix.binary }}' dist/cli
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: cli-build-${{ matrix.target }}
+                  path: dist/cli/*
+                  if-no-files-found: error
+                  retention-days: 30
+
     release:
-        name: Release
-        runs-on: ubuntu-latest
+        name: Publish Rust crates
+        needs: [preflight, cli-build]
+        if: >-
+            always() &&
+            needs.preflight.result == 'success' &&
+            (needs.cli-build.result == 'success' || needs.cli-build.result == 'skipped')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
         permissions:
             contents: write
             pull-requests: read
             id-token: write
+        concurrency:
+            group: release-publish-${{ github.ref }}
+            cancel-in-progress: false
+        outputs:
+            releases_created: ${{ steps.release.outputs.releases_created }}
+            releases: ${{ steps.release.outputs.releases }}
         steps:
-            - uses: actions/checkout@v6.0.3
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
                   persist-credentials: false
-
-            - uses: ./.github/actions/setup-rust
-
-            - name: Run release-plz
-              uses: release-plz/action@v0.5
+            - name: Install pinned Rust toolchain
+              run: rustup toolchain install --profile minimal --no-self-update
+            - name: Publish crates and GitHub releases
+              id: release
+              uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
               with:
                   command: release
               env:
-                  GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    cli-assets:
+        name: Attach CLI archives and checksums
+        needs: [preflight, cli-build, release]
+        if: >-
+            always() &&
+            needs.cli-build.result == 'success' &&
+            needs.release.result == 'success' &&
+            needs.release.outputs.releases_created == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: cli-build-*
+                  path: dist/cli
+                  merge-multiple: true
+            - name: Resolve synchronized version
+              id: version
+              shell: bash
+              run: |
+                  version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - name: Verify archives and attach them to the release
+              working-directory: dist/cli
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  RELEASES: ${{ needs.release.outputs.releases }}
+              shell: bash
+              run: |
+                  archives=(nwnrs-"$VERSION"-{darwin-arm64,linux-arm64,linux-x64}.tar.gz
+                            "nwnrs-$VERSION-win32-x64.zip")
+                  sha256sum "${archives[@]}" > SHA256SUMS
+                  sha256sum --check SHA256SUMS
+                  # Prefer the SDK release when multiple packages ship together.
+                  tag=$(jq -er --arg v "$VERSION" '
+                      map(select(.version == $v)) |
+                      sort_by(.package_name != "nwtypes", .package_name) |
+                      .[0].tag // error("no release for the CLI version")
+                  ' <<< "$RELEASES")
+                  gh release upload "$tag" "${archives[@]}" SHA256SUMS --clobber
 
     release-pr:
         name: Release PR
-        runs-on: ubuntu-latest
+        if: github.event_name == 'push'
+        needs: preflight
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
         permissions:
             contents: write
-            id-token: write
             pull-requests: write
         concurrency:
-            group: release-plz-${{ github.ref }}
-            cancel-in-progress: false
+            group: release-pr-${{ github.ref }}
+            cancel-in-progress: true
         steps:
-            - uses: actions/checkout@v6.0.3
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
                   persist-credentials: false
-
-            - uses: ./.github/actions/setup-rust
-            - name: Run release-plz
-              uses: release-plz/action@v0.5
+            - name: Install pinned Rust toolchain
+              run: rustup toolchain install --profile minimal --no-self-update
+            - name: Create or update synchronized release PR
+              uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
               with:
                   command: release-pr
               env:
+                  # A PAT is intentional here: PRs created with GITHUB_TOKEN do
+                  # not trigger this repository's pull_request validation.
                   GITHUB_TOKEN: ${{ secrets.GH_PAT }}

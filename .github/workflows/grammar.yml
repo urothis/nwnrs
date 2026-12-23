@@ -1,0 +1,50 @@
+name: Shared grammar
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "grammars/tree-sitter-nwscript/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/grammar.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  grammar:
+    name: Tree-sitter grammar and presentation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel = "\([^"]*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Regenerate and verify parser outputs
+        working-directory: grammars/tree-sitter-nwscript
+        run: |
+          ../../node_modules/.bin/tree-sitter generate grammar.js --abi 15
+          ../../node_modules/.bin/tree-sitter test --grammar-path .
+          for query in queries/*.scm; do
+            ../../node_modules/.bin/tree-sitter query --quiet --grammar-path . "$query" test/corpus/extensions.txt
+          done
+      - name: Test Rust bindings
+        run: cargo test --locked -p tree-sitter-nwscript
+      - name: Smoke-test packed npm binding
+        run: npm run test:pack --workspace=@nwnrs/tree-sitter-nwscript
+      - name: Check generated files are committed
+        run: git diff --exit-code -- grammars/tree-sitter-nwscript/src

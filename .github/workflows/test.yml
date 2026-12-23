@@ -1,75 +1,49 @@
 name: Test
+
 on:
-    pull_request:
-        types: [ labeled, synchronize, reopened ]
+  workflow_call:
+
+permissions:
+  contents: read
+
 env:
-    CARGO_TERM_COLOR: always
-concurrency:
-    group: test-${{ github.workflow }}-${{
-        github.event.pull_request.head.repo.full_name || github.repository}}-${{
-        github.head_ref || github.ref_name }}
-    cancel-in-progress: true
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_INCREMENTAL: "0"
+
 jobs:
-    debug-event:
-        name: Debug Event
-        runs-on: ubuntu-latest
-        steps:
-            - name: Print label payload
-              env:
-                  EVENT_ACTION: ${{ github.event.action }}
-                  EVENT_LABEL_JSON: ${{ toJson(github.event.label) }}
-                  PR_LABELS_JSON: ${{ toJson(github.event.pull_request.labels) }}
-                  PR_LABEL_NAMES: ${{ join(github.event.pull_request.labels.*.name, ', ') }}
-              run: |
-                  echo "github.event.action=${EVENT_ACTION}"
-                  echo "github.event.label=${EVENT_LABEL_JSON}"
-                  echo "github.event.pull_request.labels=${PR_LABELS_JSON}"
-                  echo "github.event.pull_request.labels.*.name=${PR_LABEL_NAMES}"
-
-    nwnrs:
-        name: Test nwnrs
-        if: contains(github.event.pull_request.labels.*.name, 'nwnrs')
-        runs-on: ${{ matrix.os }}
-        strategy:
-            matrix:
-                os: [ ubuntu-latest ] # disable for now: windows-latest, macos-latest]
-        steps:
-            - uses: actions/checkout@v6.0.3
-            - uses: ./.github/actions/setup-rust
-            - run: cargo test -p nwnrs
-
-    nwpkg:
-        name: Test NWPKG
-        if: contains(github.event.pull_request.labels.*.name, 'nwpkg')
-        runs-on: ${{ matrix.os }}
-        strategy:
-            matrix:
-                os: [ ubuntu-latest ] # disable for now: windows-latest, macos-latest]
-        steps:
-            - uses: actions/checkout@v6.0.3
-            - uses: ./.github/actions/setup-rust
-            - run: cargo test -p nwnrs-nwpkg
-
-    nwscript:
-        name: Test NWScript
-        if: contains(github.event.pull_request.labels.*.name, 'nwscript')
-        runs-on: ${{ matrix.os }}
-        strategy:
-            matrix:
-                os: [ ubuntu-latest ] # disable for now: windows-latest, macos-latest]
-        steps:
-            - uses: actions/checkout@v6.0.3
-            - uses: ./.github/actions/setup-rust
-            - run: cargo test -p nwnrs-nwscript
-
-    types:
-        name: Test Types
-        if: contains(github.event.pull_request.labels.*.name, 'types')
-        runs-on: ${{ matrix.os }}
-        strategy:
-            matrix:
-                os: [ ubuntu-latest ] # disable for now: windows-latest, macos-latest]
-        steps:
-            - uses: actions/checkout@v6.0.3
-            - uses: ./.github/actions/setup-rust
-            - run: cargo test -p nwnrs-types
+  test:
+    name: ${{ matrix.package }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        package: [nwnrs, nwtypes, nwpkg, nwscript, nwscript-macros, nwlsp, nwbevy]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test package
+        if: matrix.package != 'nwbevy'
+        run: cargo test --locked -p ${{ matrix.package }}
+      - name: Test Bevy adapter
+        if: matrix.package == 'nwbevy'
+        shell: bash
+        run: |
+          features=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            features=(--features bevy/x11)
+          fi
+          cargo test --locked -p nwbevy --all-features "${features[@]}"
+      - name: Check NWScript feature combinations
+        shell: bash
+        if: matrix.package == 'nwscript'
+        run: |
+          cargo check --locked -p nwscript --no-default-features
+          cargo test --locked -p nwscript --no-default-features --features compiler
+          cargo check --locked -p nwscript --no-default-features --features declarations
+          cargo check --locked -p nwscript --no-default-features --features inline
+          cargo check --locked -p nwscript --no-default-features --features extension
+          cargo check --locked -p nwscript --all-features
