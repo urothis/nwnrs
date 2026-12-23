@@ -1293,11 +1293,18 @@ fn ensure_cached_checkout(
             )
         })?;
     let repository = staging.path().join("repository");
+    // Git for Windows can interpret the colon in a verbatim drive path
+    // as an SSH separator. Keep the native path in the lock and cache key.
+    let source = dependency.git.as_str();
+    #[cfg(windows)]
+    let local_url = Url::from_file_path(source).ok();
+    #[cfg(windows)]
+    let source = local_url.as_ref().map_or(source, Url::as_str);
     report_progress(progress, "clone", "Cloning dependency repository");
     run_git(
         configuration,
         None,
-        ["clone", "--no-checkout", "--", dependency.git.as_str()],
+        ["clone", "--no-checkout", "--", source],
         Some(&repository),
         cancellation,
         &dependency.git,

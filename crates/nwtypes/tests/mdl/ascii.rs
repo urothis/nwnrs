@@ -13,6 +13,7 @@ use nwtypes::{
 use super::support::{demand_resource, propagate_game_resource_error, require_game_resource};
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn fixture_parses_geometry_and_animation_structure() -> Result<(), Box<dyn Error>> {
     let ascii = match shipped_ascii_fixture() {
         Ok(ascii) => ascii,
@@ -61,6 +62,7 @@ fn fixture_parses_geometry_and_animation_structure() -> Result<(), Box<dyn Error
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn canonical_write_roundtrips_through_parse() -> Result<(), Box<dyn Error>> {
     let parsed = match shipped_ascii_fixture() {
         Ok(ascii) => ascii,
@@ -82,6 +84,7 @@ fn canonical_write_roundtrips_through_parse() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn converted_ascii_restores_original_compiled_model() -> Result<(), Box<dyn Error>> {
     let ascii = match shipped_reversible_ascii_fixture() {
         Ok(ascii) => ascii,

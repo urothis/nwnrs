@@ -55,6 +55,20 @@ Install the language server with
 cargo install --path crates/nwlsp --bin lsp
 ```
 
+## Tests with installed game data
+
+The normal test suite runs without NWN:EE. To check the shipped models,
+archives, scripts and other game files, install NWN:EE and run this from
+the workspace root. Set `NWN_ROOT` and `NWN_HOME` if discovery fails.
+
+```bash
+cargo test --locked --workspace --features nwbevy/install -- --ignored --skip bytecode_parity --skip native_error_parity
+```
+
+The two filters exclude the [C++ reference tests](crates/nwscript/tests/reference/README.md),
+which also require a separate compiler checkout. Missing or unreadable game
+resources fail the requested tests. Keep game data out of Git and CI artifacts.
+
 ## License
 
 [GPL-3.0-only](LICENSE)

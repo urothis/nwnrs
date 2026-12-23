@@ -24,6 +24,7 @@ fn read_shipped_tga_bytes() -> Result<Vec<u8>, Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_tga_parses_expected_header_fields() -> Result<(), Box<dyn Error>> {
     let tga = read_tga(&mut Cursor::new(read_shipped_tga_bytes()?))?;
 
@@ -36,6 +37,7 @@ fn shipped_tga_parses_expected_header_fields() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_tga_decodes_to_rgba8() -> Result<(), Box<dyn Error>> {
     let tga = read_tga(&mut Cursor::new(read_shipped_tga_bytes()?))?;
     let rgba = tga.decode_rgba8()?;
@@ -45,6 +47,7 @@ fn shipped_tga_decodes_to_rgba8() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn write_tga_roundtrips_shipped_bytes() -> Result<(), Box<dyn Error>> {
     let original = read_shipped_tga_bytes()?;
     let mut cursor = Cursor::new(original.clone());

@@ -14,6 +14,7 @@ use nwtypes::{
 use super::support::{demand_resource, propagate_game_resource_error, require_game_resource};
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn fixture_lowers_mesh_material_and_geometry() -> Result<(), Box<dyn Error>> {
     let model = match shipped_ascii_semantic_fixture() {
         Ok(model) => model,
@@ -41,6 +42,7 @@ fn fixture_lowers_mesh_material_and_geometry() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn animated_fixture_lowers_headers_and_keyframes() -> Result<(), Box<dyn Error>> {
     let model = match shipped_ascii_semantic_fixture() {
         Ok(model) => model,
@@ -190,6 +192,7 @@ fn repaired_semantic_model_is_not_blocked_by_source_diagnostics() -> Result<(), 
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn compiled_fixture_lowers_headers_and_animation_structure() -> Result<(), Box<dyn Error>> {
     let model = match shipped_compiled_semantic_fixture() {
         Ok(model) => model,
@@ -232,6 +235,7 @@ fn compiled_fixture_lowers_headers_and_animation_structure() -> Result<(), Box<d
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn model_parse_semantic_lowers_raw_bytes() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_ascii_semantic_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -247,6 +251,7 @@ fn model_parse_semantic_lowers_raw_bytes() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn semantic_writer_roundtrips_canonical_model() -> Result<(), Box<dyn Error>> {
     let model = match shipped_ascii_semantic_fixture() {
         Ok(model) => model,

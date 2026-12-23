@@ -529,6 +529,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn shipped_resource_demand_succeeds_when_game_is_available() -> Result<(), Box<dyn Error>> {
         let Some(plt_type) = lookup_res_type("plt") else {
             panic!("plt res type should be registered");

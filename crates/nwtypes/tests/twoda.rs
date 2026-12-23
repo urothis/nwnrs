@@ -14,17 +14,13 @@ use std::{error::Error, io::Cursor};
 
 use nwtypes::{
     encoding::NwnTextContext,
-    resman::lookup_res_type,
     twoda::{TwoDa, read_twoda, write_twoda},
 };
-use support::{
-    read_first_shipped_resource_bytes_matching, require_game_resource,
-    test_shipped_resource_by_extension_matching,
-};
+use support::test_shipped_resource_by_extension_matching;
 
 #[test]
 fn edited_source_backed_twoda_preserves_row_layout_on_cell_edit() -> Result<(), Box<dyn Error>> {
-    let mut value = shipped_twoda_fixture()?;
+    let mut value = source_twoda_fixture()?;
     let first_column = value
         .columns()
         .first()
@@ -75,7 +71,7 @@ fn editing_one_cell_never_mixes_utf8_with_legacy_layout_bytes() -> Result<(), Bo
 
 #[test]
 fn edited_source_backed_twoda_preserves_header_and_row_label_edits() -> Result<(), Box<dyn Error>> {
-    let mut value = shipped_twoda_fixture()?;
+    let mut value = source_twoda_fixture()?;
     let mut columns = value.columns().to_vec();
     let first_column = columns
         .get_mut(0)
@@ -99,7 +95,7 @@ fn edited_source_backed_twoda_preserves_header_and_row_label_edits() -> Result<(
 
 #[test]
 fn edited_source_backed_twoda_appends_rows_and_columns() -> Result<(), Box<dyn Error>> {
-    let source = shipped_twoda_fixture()?;
+    let source = source_twoda_fixture()?;
     let mut value = TwoDa::new();
     value.set_default(source.default());
     value
@@ -172,6 +168,7 @@ fn edited_source_backed_twoda_appends_rows_and_columns() -> Result<(), Box<dyn E
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn twoda_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension_matching("2da", |_resref, bytes| {
         read_twoda(Cursor::new(bytes), NwnTextContext::default())
@@ -179,15 +176,7 @@ fn twoda_roundtrip() -> Result<(), Box<dyn Error>> {
     })
 }
 
-fn shipped_twoda_fixture() -> Result<TwoDa, Box<dyn Error>> {
-    let twoda_type =
-        lookup_res_type("2da").ok_or_else(|| std::io::Error::other("missing .2da res type"))?;
-    let (_resref, bytes) = require_game_resource(read_first_shipped_resource_bytes_matching(
-        twoda_type,
-        |_resref, bytes| {
-            read_twoda(Cursor::new(bytes), NwnTextContext::default())
-                .is_ok_and(|table| !table.columns().is_empty() && !table.rows.is_empty())
-        },
-    ))?;
+fn source_twoda_fixture() -> Result<TwoDa, Box<dyn Error>> {
+    let bytes = b"2DA V2.0\r\n\r\n   Label   Value\r\n0  First   42\r\n1  Second  ****\r\n";
     Ok(read_twoda(Cursor::new(bytes), NwnTextContext::default())?)
 }

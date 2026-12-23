@@ -16,6 +16,7 @@ use nwtypes::{
 const GAME_CORPUS_SAMPLE_LIMIT: usize = 512;
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_game_mdl_sample_parses_lowers_and_roundtrips() -> Result<(), Box<dyn Error>> {
     let candidates = match shipped_resource_candidates(MODEL_RES_TYPE) {
         Ok(candidates) => candidates,

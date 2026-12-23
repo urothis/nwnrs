@@ -7,18 +7,13 @@ use std::{
     fmt, fs,
     io::Write,
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::Arc,
 };
 
 use nwscript::utils::canonicalize_with_missing_suffix;
 use sha2::{Digest, Sha256};
 
 use crate::text::SourceText;
-
-static CACHE_TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Stable identity for one physical or virtual source file.
 ///
@@ -182,46 +177,24 @@ impl SourceCache {
             .filter(|extension| !extension.is_empty())
             .unwrap_or("nss");
         let destination = self.root.join(format!("{stem}.{extension}"));
-        if destination.is_file() {
-            // A cache path is part of the public, ordinary `file:` URI
-            // surface.  A previous process (or a user copying a cache) may
-            // have left the path writable; restore the cache invariant even
-            // when no new write is necessary.
-            let mut permissions = fs::metadata(&destination)?.permissions();
-            if !permissions.readonly() {
-                permissions.set_readonly(true);
-                fs::set_permissions(&destination, permissions)?;
-            }
-            return Ok(destination);
-        }
-
-        let temporary = self.root.join(format!(
-            ".{stem}.{}.{}.tmp",
-            std::process::id(),
-            CACHE_TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)
-            .map_err(VfsError::from)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        let mut permissions = fs::metadata(&temporary)?.permissions();
-        permissions.set_readonly(true);
-        fs::set_permissions(&temporary, permissions)?;
-        match fs::rename(&temporary, &destination) {
-            Ok(()) => Ok(destination),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                let _ = fs::remove_file(&temporary);
-                Ok(destination)
-            }
-            Err(error) => {
-                let _ = fs::remove_file(&temporary);
-                Err(error.into())
+        if !destination.is_file() {
+            let mut temporary = tempfile::NamedTempFile::new_in(&self.root)?;
+            temporary.write_all(bytes)?;
+            temporary.as_file().sync_all()?;
+            // Another writer can publish the same digest first. Windows may
+            // report AccessDenied when the winning file is already read-only.
+            if let Err(error) = temporary.persist_noclobber(&destination)
+                && !destination.is_file()
+            {
+                return Err(error.error.into());
             }
         }
+        let mut permissions = fs::metadata(&destination)?.permissions();
+        if !permissions.readonly() {
+            permissions.set_readonly(true);
+            fs::set_permissions(&destination, permissions)?;
+        }
+        Ok(destination)
     }
 }
 
@@ -942,6 +915,31 @@ mod tests {
         assert_eq!(file.text(), "int π;\n");
         assert_eq!(file.source_text().diagnostics().len(), 1);
         assert_ne!(file.bytes(), "int π;\n".as_bytes());
+    }
+
+    #[test]
+    fn concurrent_writers_share_one_read_only_cache_file() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let cache = SourceCache::new(directory.path());
+        let start = std::sync::Barrier::new(8);
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    start.wait();
+                    let file = cache
+                        .materialize("shared.nss", b"int value;")
+                        .expect("publish");
+                    assert_eq!(std::fs::read(&file).expect("read"), b"int value;");
+                    assert!(file.metadata().expect("metadata").permissions().readonly());
+                });
+            }
+        });
+        assert_eq!(
+            std::fs::read_dir(directory.path())
+                .expect("entries")
+                .count(),
+            1
+        );
     }
 
     #[test]

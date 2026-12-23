@@ -4812,12 +4812,18 @@ void main() { Alias2::Active; Other::Active; }\n";
                 .iter()
                 .any(|location| location.range.start.line == 4)
         );
-        assert!(references.iter().all(|location| {
-            location
-                .document
-                .as_str()
-                .contains(fixture.path.to_string_lossy().as_ref())
-        }));
+        let expected = file_document(
+            fixture
+                .analysis
+                .vfs()
+                .file_for_path(&fixture.path)
+                .expect("fixture file"),
+        );
+        assert!(
+            references
+                .iter()
+                .all(|location| location.document == expected)
+        );
 
         let hover = fixture
             .analysis

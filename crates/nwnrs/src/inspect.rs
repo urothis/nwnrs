@@ -508,6 +508,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn compiled_model_summary_reports_encoding_and_counts() -> Result<(), Box<dyn Error>> {
         let fixture = match compiled_fixture() {
             Ok(path) => path,
@@ -524,6 +525,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn compiled_model_block_kinds_include_header_and_mesh() -> Result<(), Box<dyn Error>> {
         let fixture = match compiled_fixture() {
             Ok(path) => path,

@@ -30,6 +30,7 @@ fn texture_matching_model_and_root_node_name_is_preserved() -> Result<(), Box<dy
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_c_cat_scene_preserves_its_diffuse_texture() -> Result<(), Box<dyn Error>> {
     let res = match require_game_resource(demand_resource("c_cat", MODEL_RES_TYPE)) {
         Ok(res) => res,
@@ -46,6 +47,7 @@ fn shipped_c_cat_scene_preserves_its_diffuse_texture() -> Result<(), Box<dyn Err
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn fixture_lowers_to_scene_mesh_and_material() -> Result<(), Box<dyn Error>> {
     let scene = match shipped_ascii_scene_fixture() {
         Ok(scene) => scene,
@@ -85,6 +87,7 @@ fn fixture_lowers_to_scene_mesh_and_material() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn animated_fixture_lowers_to_scene_tracks() -> Result<(), Box<dyn Error>> {
     let scene = match shipped_ascii_scene_fixture() {
         Ok(scene) => scene,
@@ -114,6 +117,7 @@ fn animated_fixture_lowers_to_scene_tracks() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn compiled_fixture_lowers_to_scene_graph_and_tracks() -> Result<(), Box<dyn Error>> {
     let scene = match shipped_compiled_scene_fixture() {
         Ok(scene) => scene,
@@ -146,6 +150,7 @@ fn compiled_fixture_lowers_to_scene_graph_and_tracks() -> Result<(), Box<dyn Err
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn scene_writer_roundtrips_canonical_model() -> Result<(), Box<dyn Error>> {
     let scene = match shipped_ascii_scene_fixture() {
         Ok(scene) => scene,

@@ -25,6 +25,7 @@ use support::{
 };
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn fixture_plt_parses_expected_header_fields() -> Result<(), Box<dyn Error>> {
     let res = match require_game_resource(demand_resource("cloak_001", PLT_RES_TYPE)) {
         Ok(res) => res,
@@ -60,6 +61,7 @@ fn fixture_plt_parses_expected_header_fields() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn write_plt_roundtrips_fixture_bytes() -> Result<(), Box<dyn Error>> {
     let original = match require_game_resource(read_resource_bytes("cloak_001", PLT_RES_TYPE)) {
         Ok(bytes) => bytes,

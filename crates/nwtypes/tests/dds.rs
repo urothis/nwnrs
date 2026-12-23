@@ -17,6 +17,7 @@ use nwtypes::dds::{DDS_RES_TYPE, DdsFormat, DdsTexture, NWN_DDS_HEADER_SIZE, rea
 use support::{read_first_shipped_resource_bytes, require_game_resource};
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn parses_shipped_nwn_dds_fixture() -> Result<(), Box<dyn Error>> {
     let (_resref, bytes) = require_game_resource(read_first_shipped_resource_bytes(DDS_RES_TYPE))?;
     let mut cursor = Cursor::new(bytes);
@@ -38,6 +39,7 @@ fn parses_shipped_nwn_dds_fixture() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn raw_texture_can_parse_as_dds() -> Result<(), Box<dyn Error>> {
     let (_resref, bytes) = require_game_resource(read_first_shipped_resource_bytes(DDS_RES_TYPE))?;
     let texture = DdsTexture::read_from_texture_bytes(&bytes)?;
@@ -48,6 +50,7 @@ fn raw_texture_can_parse_as_dds() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_fixture_decodes_top_level_rgba8() -> Result<(), Box<dyn Error>> {
     let (_resref, bytes) = require_game_resource(read_first_shipped_resource_bytes(DDS_RES_TYPE))?;
     let mut cursor = Cursor::new(bytes);
@@ -59,6 +62,7 @@ fn shipped_fixture_decodes_top_level_rgba8() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn shipped_fixture_roundtrips_exact_bytes() -> Result<(), Box<dyn Error>> {
     let (_resref, original_bytes) =
         require_game_resource(read_first_shipped_resource_bytes(DDS_RES_TYPE))?;

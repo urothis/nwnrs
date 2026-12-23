@@ -15,6 +15,7 @@ use super::support::{demand_resource, propagate_game_resource_error, require_gam
 const FILE_HEADER_SIZE: usize = 12;
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn detects_ascii_fixture_encoding() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_ascii_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -38,6 +39,7 @@ fn automatic_ascii_io_preserves_non_utf8_bytes() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn detects_compiled_fixture_encoding() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_compiled_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -48,6 +50,7 @@ fn detects_compiled_fixture_encoding() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn parses_compiled_fixture_header_and_summary() -> Result<(), Box<dyn Error>> {
     let model = match shipped_compiled_fixture() {
         Ok(model) => model,
@@ -79,6 +82,7 @@ fn parses_compiled_fixture_header_and_summary() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn auto_parsing_dispatches_to_compiled_model() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_compiled_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -98,6 +102,7 @@ fn auto_parsing_dispatches_to_compiled_model() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn malformed_animation_pointer_becomes_diagnostic() -> Result<(), Box<dyn Error>> {
     let mut bytes = match shipped_compiled_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -124,6 +129,7 @@ fn malformed_animation_pointer_becomes_diagnostic() -> Result<(), Box<dyn Error>
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn binary_writer_roundtrips_exact_bytes() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_compiled_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -143,6 +149,7 @@ fn binary_writer_roundtrips_exact_bytes() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn parsed_compiled_writer_roundtrips_exact_bytes() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_compiled_fixture_bytes() {
         Ok(bytes) => bytes,
@@ -162,6 +169,7 @@ fn parsed_compiled_writer_roundtrips_exact_bytes() -> Result<(), Box<dyn Error>>
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn parsed_ascii_writer_roundtrips_canonically() -> Result<(), Box<dyn Error>> {
     let bytes = match shipped_ascii_fixture_bytes() {
         Ok(bytes) => bytes,

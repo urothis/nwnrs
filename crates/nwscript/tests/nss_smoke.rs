@@ -88,6 +88,7 @@ fn load_installed_langspec() -> Result<LangSpec, Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_parses_and_analyzes() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -103,6 +104,7 @@ fn installed_script_parses_and_analyzes() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_compiles_to_deterministic_ncs() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -166,6 +168,7 @@ fn run_less_than_quarter_hit_points(
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn install_backed_reference_ncs_matches_every_optimization_combination() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -213,6 +216,7 @@ fn install_backed_reference_ncs_matches_every_optimization_combination() -> Test
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_compiles_to_parseable_ndb() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -256,6 +260,7 @@ fn installed_script_compiles_to_parseable_ndb() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_negative_scripts_fail_at_the_expected_frontend_boundary() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -310,6 +315,7 @@ fn installed_negative_scripts_fail_at_the_expected_frontend_boundary() -> TestRe
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_parses_through_install_resolver() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -327,6 +333,7 @@ fn include_backed_script_parses_through_install_resolver() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_semantically_analyzes_through_install_resolver() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -345,6 +352,7 @@ fn include_backed_script_semantically_analyzes_through_install_resolver() -> Tes
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_compiles_to_valid_ncs() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
@@ -364,6 +372,7 @@ fn include_backed_script_compiles_to_valid_ncs() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_compiles_to_parseable_ndb() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,

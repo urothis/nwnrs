@@ -2089,6 +2089,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn successful_root_uses_the_discovered_vanilla_builtin_resource() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let path = directory.path().join("without-game-builtins.nss");

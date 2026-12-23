@@ -2601,6 +2601,7 @@ int LOCAL_ONLY = 7;
         let report = check_nwscript(&NwScriptCheckOptions {
             paths: vec![left_source.clone(), right_source.clone()],
             langspec: Some(langspec),
+            include_dirs: vec![temp_dir.clone()],
             source_overlays: BTreeMap::from([
                 (
                     left_source,

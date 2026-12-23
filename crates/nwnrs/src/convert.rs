@@ -637,6 +637,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn convert_supports_compiled_mdl_to_ascii() -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {
             Ok(path) => path,
@@ -655,6 +656,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn convert_supports_ascii_mdl_to_compiled() -> Result<(), Box<dyn Error>> {
         let input = match canonical_ascii_mdl_fixture_path() {
             Ok(path) => path,
@@ -692,6 +694,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn unchanged_compiled_ascii_compiled_conversion_is_byte_exact() -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {
             Ok(path) => path,
@@ -729,6 +732,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an installed copy of NWN:EE"]
     fn convert_rejects_unknown_animation_name_and_preserves_output_path()
     -> Result<(), Box<dyn Error>> {
         let input = match compiled_mdl_fixture_path() {

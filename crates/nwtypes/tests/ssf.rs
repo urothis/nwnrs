@@ -22,6 +22,7 @@ use support::{
 };
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn ssf_preserves_raw_resref_bytes_when_only_strref_changes() -> Result<(), Box<dyn Error>> {
     let original = shipped_ssf_fixture_bytes()?;
     let mut cursor = Cursor::new(original.clone());
@@ -50,6 +51,7 @@ fn ssf_preserves_raw_resref_bytes_when_only_strref_changes() -> Result<(), Box<d
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn ssf_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension_matching("ssf", |_resref, bytes| {
         read_ssf(&mut Cursor::new(bytes)).is_ok_and(|value| !value.entries.is_empty())

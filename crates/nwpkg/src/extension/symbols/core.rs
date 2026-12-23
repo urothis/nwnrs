@@ -4319,6 +4319,14 @@ mod tests {
         preceding_slash_documentation, scan_builtin_definitions,
     };
 
+    fn write_test_langspec(root: &std::path::Path) {
+        fs::write(
+            root.join("nwscript.nss"),
+            "void PrintString(string value);\n",
+        )
+        .expect("write test langspec");
+    }
+
     #[test]
     fn canonical_event_attributes_classify_subject_phase_and_relationship_targets() {
         let tokens = lex_text(
@@ -4548,6 +4556,7 @@ void NWNRS_Log(string message)
         let root =
             std::env::temp_dir().join(format!("nwnrs-extended-symbols-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create extended symbol fixture");
+        write_test_langspec(&root);
         let source = root.join("extended.nss");
         fs::write(
             &source,
@@ -4659,6 +4668,7 @@ type Level = LogLevel;
     fn qualified_enum_variants_resolve_to_the_named_enum_only() {
         let root = std::env::temp_dir().join(format!("nwnrs-symbol-enum-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create enum fixture");
+        write_test_langspec(&root);
         let source = root.join("main.nss");
         fs::write(
             &source,
@@ -5236,6 +5246,7 @@ void HandleLoad(int nValue) {}
     fn semantic_document_classifies_declarations_uses_and_enum_hints() {
         let root = std::env::temp_dir().join(format!("nwnrs-semantic-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create semantic root");
+        write_test_langspec(&root);
         let source = root.join("semantic.nss");
         fs::write(
             &source,
@@ -5345,6 +5356,7 @@ nwnrs::event! {
     fn references_distinguish_calls_and_function_local_bindings() {
         let root = std::env::temp_dir().join(format!("nwnrs-references-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create references root");
+        write_test_langspec(&root);
         let source = root.join("references.nss");
         fs::write(
             &source,
@@ -5406,6 +5418,7 @@ nwnrs::event! {
         let root =
             std::env::temp_dir().join(format!("nwnrs-macro-references-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create macro reference root");
+        write_test_langspec(&root);
         let source = root.join("macros.nss");
         fs::write(
             &source,
@@ -5446,6 +5459,7 @@ nwnrs::event! {
             std::process::id()
         ));
         fs::create_dir_all(&root).expect("create macro reference root");
+        write_test_langspec(&root);
         let source = root.join("macros.nss");
         fs::write(
             &source,
@@ -5509,6 +5523,7 @@ nwnrs::event! {
         let root =
             std::env::temp_dir().join(format!("nwnrs-project-references-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create project reference root");
+        write_test_langspec(&root);
         let declaration = root.join("shared.nss");
         let first = root.join("first.nss");
         let second = root.join("second.nss");
@@ -5551,6 +5566,7 @@ nwnrs::event! {
         let root =
             std::env::temp_dir().join(format!("nwnrs-shadow-references-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create shadow reference root");
+        write_test_langspec(&root);
         let source = root.join("shadow.nss");
         fs::write(
             &source,
@@ -5630,6 +5646,7 @@ nwnrs::event! {
         let root =
             std::env::temp_dir().join(format!("nwnrs-field-references-{}", std::process::id()));
         fs::create_dir_all(&root).expect("create field reference root");
+        write_test_langspec(&root);
         let source = root.join("fields.nss");
         fs::write(
             &source,

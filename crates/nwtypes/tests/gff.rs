@@ -18,16 +18,12 @@ use nwtypes::{
         GffField, GffRoot, GffStruct, GffValue, gff_root_from_json_bytes, gff_root_to_json_bytes,
         read_gff_root, write_gff_root,
     },
-    resman::lookup_res_type,
 };
-use support::{
-    read_first_shipped_resource_bytes_matching, require_game_resource, test_shipped_file,
-    test_shipped_resource_by_extension,
-};
+use support::{test_shipped_file, test_shipped_resource_by_extension};
 
 #[test]
 fn edited_source_backed_gff_preserves_value_edit() -> Result<(), Box<dyn Error>> {
-    let mut parsed = shipped_gff_fixture()?;
+    let mut parsed = source_gff_fixture()?;
     parsed.put_value("nr_test_cmt", GffValue::CExoString("before".to_string()))?;
     parsed.put_value("nr_test_cmt", GffValue::CExoString("after".to_string()))?;
 
@@ -51,7 +47,7 @@ fn edited_source_backed_gff_preserves_value_edit() -> Result<(), Box<dyn Error>>
 
 #[test]
 fn edited_source_backed_gff_allows_structural_field_edits() -> Result<(), Box<dyn Error>> {
-    let mut parsed = shipped_gff_fixture()?;
+    let mut parsed = source_gff_fixture()?;
     parsed.put_value("nr_test_rm", GffValue::Int(7))?;
     parsed.root.remove("nr_test_rm");
     parsed.put_value("nr_test_str", GffValue::Struct(GffStruct::new(7)))?;
@@ -76,7 +72,7 @@ fn edited_source_backed_gff_allows_structural_field_edits() -> Result<(), Box<dy
 
 #[test]
 fn edited_source_backed_gff_allows_list_resize() -> Result<(), Box<dyn Error>> {
-    let mut parsed = shipped_gff_fixture()?;
+    let mut parsed = source_gff_fixture()?;
     parsed.put_value(
         "nr_test_items",
         GffValue::List(vec![GffStruct::new(1), GffStruct::new(2)]),
@@ -101,21 +97,25 @@ fn edited_source_backed_gff_allows_list_resize() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn gff_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("gff")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn bic_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_file("bic")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn dlg_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("dlg")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn itp_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("itp")
 }
@@ -243,59 +243,64 @@ fn authored_invalid_labels_remain_rejected() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utc_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utc")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utd_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utd")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn ute_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("ute")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn uti_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("uti")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utm_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utm")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utp_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utp")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn uts_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("uts")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utt_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utt")
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn utw_roundtrip() -> Result<(), Box<dyn Error>> {
     test_shipped_resource_by_extension("utw")
 }
 
-fn shipped_gff_fixture() -> Result<GffRoot, Box<dyn Error>> {
-    let gff_type =
-        lookup_res_type("gff").ok_or_else(|| std::io::Error::other("missing .gff res type"))?;
-    let (_resref, bytes) = require_game_resource(read_first_shipped_resource_bytes_matching(
-        gff_type,
-        |_resref, bytes| read_gff_root(&mut Cursor::new(bytes), NwnTextContext::default()).is_ok(),
-    ))?;
-    Ok(read_gff_root(
-        &mut Cursor::new(bytes),
-        NwnTextContext::default(),
-    )?)
+fn source_gff_fixture() -> Result<GffRoot, Box<dyn Error>> {
+    let mut root = GffRoot::new("GFF ");
+    root.put_value("Tag", GffValue::CExoString("fixture".into()))?;
+    let mut output = Cursor::new(Vec::new());
+    write_gff_root(&mut output, &root, NwnTextContext::default())?;
+    output.set_position(0);
+    Ok(read_gff_root(&mut output, NwnTextContext::default())?)
 }

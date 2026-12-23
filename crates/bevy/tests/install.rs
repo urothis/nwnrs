@@ -8,6 +8,7 @@ use nwbevy::{NwnInstallConfig, NwnModelAssetLabel, parse_nwn_global_path};
 use nwtypes::mdl::{NwnAppearanceOverrides, load_composed_scene_from_resman};
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_cat_composes_without_document_scene_layer() -> Result<(), Box<dyn Error>> {
     let snapshot = NwnInstallConfig::discover()?.build_snapshot()?;
     let mut resman = snapshot.new_resman();

@@ -19,6 +19,7 @@ use nwtypes::{
 use support::{read_shipped_dialog_tlk_bytes, require_game_resource, test_roundtrip_bytes};
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn tlk_preserves_descriptor_fields_when_only_text_changes() -> Result<(), Box<dyn Error>> {
     let mut parsed = read_single_tlk(
         Cursor::new(require_game_resource(read_shipped_dialog_tlk_bytes())?),
@@ -52,6 +53,7 @@ fn tlk_preserves_descriptor_fields_when_only_text_changes() -> Result<(), Box<dy
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn tlk_roundtrip() -> Result<(), Box<dyn Error>> {
     let original = require_game_resource(read_shipped_dialog_tlk_bytes())?;
     test_roundtrip_bytes(&original, "dialog.tlk")
