@@ -3,6 +3,7 @@ default-members = ["crates/nwnrs"]
 members = [
     "crates/*",
     "crates/nwscript/macros",
+    "crates/nwtypes/macros",
     "grammars/tree-sitter-nwscript",
 ]
 resolver = "3"
