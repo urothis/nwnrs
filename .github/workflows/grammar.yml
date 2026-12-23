@@ -17,7 +17,7 @@ env:
 
 jobs:
   grammar:
-    name: Tree-sitter grammar and presentation
+    name: Tree-sitter
     runs-on: ubuntu-latest
     permissions:
       contents: read

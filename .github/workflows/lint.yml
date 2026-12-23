@@ -2,12 +2,17 @@ name: Lint
 
 on:
   workflow_call:
+    inputs:
+      docs-only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   lint:
+    name: ${{ inputs.docs-only && 'Documentation and doctests' || 'Formatting, Clippy and documentation' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -15,11 +20,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ runner.arch }}-${{ inputs.docs-only && 'docs' || 'lint' }}
+          cache-bin: false
+
       - name: Check formatting
+        if: ${{ !inputs.docs-only }}
         shell: sh
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
+        if: ${{ !inputs.docs-only }}
         shell: sh
         run: cargo clippy --locked --workspace --all-targets --all-features --features bevy/x11 -- -D warnings
 
@@ -39,3 +52,7 @@ jobs:
             -D rustdoc::unescaped_backticks
             -D rustdoc::redundant_explicit_links
         run: cargo doc --locked --workspace --all-features --features bevy/x11 --no-deps
+
+      - name: Test documentation examples
+        if: inputs.docs-only
+        run: cargo test --locked --workspace --doc --all-features --features bevy/x11
