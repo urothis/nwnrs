@@ -14,13 +14,17 @@ env:
 
 jobs:
   test:
-    name: ${{ matrix.package }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.package }} (${{ matrix.platform.name }})
+    runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        platform:
+          - { name: Linux x86_64, runner: ubuntu-latest }
+          - { name: Linux ARM64, runner: ubuntu-24.04-arm }
+          - { name: macOS ARM64, runner: macos-latest }
+          - { name: Windows x86_64, runner: windows-latest }
         package: [nwnrs, nwtypes, nwtypes-macros, nwpkg, nwscript, nwscript-macros, nwlsp, nwbevy]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

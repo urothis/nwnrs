@@ -47,7 +47,7 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     cli-build:
-        name: nwnrs CLI (${{ matrix.target }})
+        name: nwnrs CLI (${{ matrix.platform }})
         needs: preflight
         if: >-
             needs.preflight.outputs.releases_created == 'true'
@@ -62,10 +62,10 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { target: linux-x64, runner: ubuntu-24.04, binary: target/release/nwnrs }
-                    - { target: linux-arm64, runner: ubuntu-24.04-arm, binary: target/release/nwnrs }
-                    - { target: darwin-arm64, runner: macos-15, binary: target/release/nwnrs }
-                    - { target: win32-x64, runner: windows-2025, binary: target/release/nwnrs.exe }
+                    - { platform: Linux x86_64, target: linux-x64, runner: ubuntu-24.04, binary: target/release/nwnrs }
+                    - { platform: Linux ARM64, target: linux-arm64, runner: ubuntu-24.04-arm, binary: target/release/nwnrs }
+                    - { platform: macOS ARM64, target: darwin-arm64, runner: macos-15, binary: target/release/nwnrs }
+                    - { platform: Windows x86_64, target: win32-x64, runner: windows-2025, binary: target/release/nwnrs.exe }
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
