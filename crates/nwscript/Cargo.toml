@@ -48,6 +48,34 @@ trybuild = "1.0.128"
 workspace = true
 
 [[test]]
+name = "declaration_macros"
+required-features = ["inline"]
+
+[[test]]
+name = "declaration_ui"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_encoding"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_interpolation"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_renamed_dependency"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_source"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_ui"
+required-features = ["inline"]
+
+[[test]]
 name = "langspec_audit"
 path = "tests/langspec_audit.rs"
 required-features = ["compiler"]

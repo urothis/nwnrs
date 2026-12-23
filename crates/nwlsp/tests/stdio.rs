@@ -154,7 +154,11 @@ fn lsp_version_is_human_readable_without_starting_stdio() {
 #[test]
 fn stdio_binary_handles_lifecycle_and_malformed_json_rpc() {
     let binary = std::env::var_os("CARGO_BIN_EXE_lsp").expect("Cargo should provide lsp binary");
-    let document_uri = format!("file:///tmp/nwlsp-stdio-{}.nss", std::process::id());
+    let directory = tempfile::tempdir().expect("script workspace");
+    let root = directory.path().canonicalize().expect("workspace path");
+    let document_uri = Url::from_file_path(root.join("main.nss"))
+        .expect("script URI")
+        .to_string();
     let mut child = Command::new(binary)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -265,13 +269,14 @@ fn stdio_binary_handles_lifecycle_and_malformed_json_rpc() {
 #[test]
 fn stdio_manifest_overlay_routes_authority_queries_and_safe_actions() {
     let directory = tempfile::tempdir().expect("manifest workspace");
-    let source_directory = directory.path().join("src");
+    let root = directory.path().canonicalize().expect("workspace path");
+    let source_directory = root.join("src");
     std::fs::create_dir_all(&source_directory).expect("source directory");
     std::fs::write(source_directory.join("main.nss"), b"void main() {}\n").expect("source file");
-    let root_uri = Url::from_directory_path(directory.path())
+    let root_uri = Url::from_directory_path(&root)
         .expect("workspace URI")
         .to_string();
-    let manifest_uri = Url::from_file_path(directory.path().join("nwpkg.toml"))
+    let manifest_uri = Url::from_file_path(root.join("nwpkg.toml"))
         .expect("manifest URI")
         .to_string();
     let manifest_text = "[project]\nname = \"demo\"\nkind = \"mod\"\n[source]\npath = \"src\"\n";
@@ -496,7 +501,11 @@ fn stdio_manifest_overlay_routes_authority_queries_and_safe_actions() {
 #[test]
 fn stdio_binary_routes_every_advertised_real_analysis_request() {
     let binary = std::env::var_os("CARGO_BIN_EXE_lsp").expect("Cargo should provide lsp binary");
-    let document_uri = format!("file:///tmp/nwlsp-stdio-routes-{}.nss", std::process::id());
+    let directory = tempfile::tempdir().expect("script workspace");
+    let root = directory.path().canonicalize().expect("workspace path");
+    let document_uri = Url::from_file_path(root.join("main.nss"))
+        .expect("script URI")
+        .to_string();
     let mut child = Command::new(binary)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
