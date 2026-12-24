@@ -1,0 +1,19 @@
+error[E0277]: the trait bound `nwscript::HasRepeatIterator<false>: nwscript::CheckRepeatIterator<true>` is not satisfied
+ --> tests/ui/inline/invalid_question.rs:5:29
+  |
+5 |       let _: NwScriptSource = nwscript! {
+  |  _____________________________^
+6 | |         $($value)?
+7 | |     };
+  | |     ^
+  | |     |
+  | |_____`nwscript::HasRepeatIterator<false>` doesn't satisfy the trait bound
+  |       the trait `nwscript::CheckRepeatIterator<true>` is not implemented for `nwscript::HasRepeatIterator<false>`
+  |
+help: the trait `nwscript::CheckRepeatIterator<true>` is not implemented for `HasRepeatIterator<false>`
+      but it is implemented for `HasRepeatIterator<true>`
+ --> src/inline_source/mod.rs
+  |
+  | impl CheckRepeatIterator<true> for HasRepeatIterator<true> {}
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: this error originates in the macro `nwscript` (in Nightly builds, run with -Z macro-backtrace for more info)

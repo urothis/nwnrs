@@ -1,28 +1,110 @@
 [package]
-name = "nwnrs-nwscript"
-version = "0.0.1"
+name = "nwscript"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = true
 description = "NWScript frontend, compiler, bytecode, and debug tooling for Neverwinter Nights"
 repository.workspace = true
-homepage.workspace = true
-documentation = "https://docs.rs/nwnrs-nwscript"
+documentation = "https://docs.rs/nwscript"
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "nwscript", "compiler", "ncs"]
 categories = ["compilers", "parser-implementations", "game-development"]
 
+[features]
+default = ["compiler", "extension", "inline"]
+compiler = [
+    "dep:serde",
+    "dep:tempfile",
+]
+extension = [
+    "compiler",
+]
+inline = [
+    "compiler",
+    "declarations",
+]
+declarations = [
+    "dep:nwscript-macros",
+]
+
 [dependencies]
-nwnrs-types = { path = "../types", version = "0.0.1", default-features = false, features = ["io", "resman"] }
-serde.workspace = true
+nwtypes = { workspace = true, default-features = false, features = ["encoding", "io", "resman"] }
+nwscript-macros = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+same-file.workspace = true
 
 [dev-dependencies]
-nwnrs-types = { path = "../types", version = "0.0.1", features = ["install"] }
+nwtypes = { workspace = true, features = ["default", "install"] }
+serde_json.workspace = true
+trybuild = "1.0.128"
 
 [lints]
 workspace = true
 
+[[test]]
+name = "declaration_macros"
+required-features = ["inline"]
+
+[[test]]
+name = "declaration_ui"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_encoding"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_interpolation"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_renamed_dependency"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_source"
+required-features = ["inline"]
+
+[[test]]
+name = "inline_ui"
+required-features = ["inline"]
+
+[[test]]
+name = "langspec_audit"
+path = "tests/langspec_audit.rs"
+required-features = ["compiler"]
+
+[[test]]
+name = "native_diagnostic_parity"
+path = "tests/native_diagnostic_parity.rs"
+required-features = ["compiler"]
+
+[[test]]
+name = "native_switch"
+path = "tests/native_switch.rs"
+required-features = ["compiler"]
+
+[[test]]
+name = "nss_smoke"
+path = "tests/nss_smoke.rs"
+required-features = ["compiler"]
+
+[[test]]
+name = "strict_vanilla"
+path = "tests/strict_vanilla.rs"
+required-features = ["compiler"]
+
+[[example]]
+name = "inline-quote"
+path = "examples/inline-quote.rs"
+required-features = ["inline"]
+
 [package.metadata.docs.rs]
+all-features = true
 rustdoc-args = [
     "-Zunstable-options",
     "--generate-link-to-definition",

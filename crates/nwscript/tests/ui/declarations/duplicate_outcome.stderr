@@ -1,0 +1,5 @@
+error: outcome for phase `Before` was specified more than once
+ --> tests/ui/declarations/duplicate_outcome.rs:8:32
+  |
+8 |     outcomes(Before = Observe, Before = ContinueOrCancel, After = Observe)
+  |                                ^^^^^^

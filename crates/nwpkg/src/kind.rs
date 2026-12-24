@@ -1,52 +1,103 @@
-#![allow(missing_docs)]
-
 use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
-/// Supported `nwproject` output kinds.
+/// Supported nwpkg project kinds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ProjectKind {
+    /// Reusable NWScript include package.
+    Include,
+    /// Two-dimensional array table.
     TwoDa,
+    /// Area geometry and tile layout.
     Are,
+    /// Player character or creature instance.
     Bic,
+    /// DirectDraw texture.
     Dds,
+    /// Conversation tree.
     Dlg,
+    /// Generic encapsulated resource archive.
     Erf,
+    /// Area instance contents.
     Git,
+    /// Hak resource archive.
     Hak,
+    /// Module metadata.
     Ifo,
+    /// Palette tree.
     Itp,
+    /// Enhanced Edition JSON UI window.
+    Jui,
+    /// Journal data.
     Jrl,
+    /// KEY/BIF resource index.
     Key,
+    /// Aurora model.
     Mdl,
+    /// Module archive.
     Mod,
+    /// Compiled NWScript bytecode.
     Ncs,
+    /// Premium module archive.
     Nwm,
+    /// Palette texture.
     Plt,
+    /// Sound-set table.
     Ssf,
+    /// Targa texture.
     Tga,
+    /// Talk table.
     Tlk,
+    /// Creature blueprint.
     Utc,
+    /// Door blueprint.
     Utd,
+    /// Encounter blueprint.
     Ute,
+    /// Item blueprint.
     Uti,
+    /// Merchant blueprint.
     Utm,
+    /// Placeable blueprint.
     Utp,
+    /// Sound blueprint.
     Uts,
+    /// Trigger blueprint.
     Utt,
+    /// Waypoint blueprint.
     Utw,
 }
 
-/// High-level packaging layout implied by one project kind.
+/// High-level source or packaging layout implied by one project kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ProjectLayout {
+    /// Directory of reusable NWScript sources.
+    Include,
+    /// Editable resource file.
     Resource,
+    /// Directory packed into an ERF-family archive.
     Erf,
+    /// Directory packed into a KEY/BIF resource set.
     Key,
 }
 
-const ALL_PROJECT_KINDS: [ProjectKind; 29] = [
+impl ProjectLayout {
+    /// Returns the stable serialized layout name for package/resource
+    /// consumers. Presentation adapters should use this instead of
+    /// reimplementing the package-layout mapping.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Include => "include",
+            Self::Resource => "resource",
+            Self::Erf => "erf",
+            Self::Key => "key",
+        }
+    }
+}
+
+const ALL_PROJECT_KINDS: [ProjectKind; 31] = [
     ProjectKind::TwoDa,
     ProjectKind::Are,
     ProjectKind::Bic,
@@ -57,6 +108,7 @@ const ALL_PROJECT_KINDS: [ProjectKind; 29] = [
     ProjectKind::Hak,
     ProjectKind::Ifo,
     ProjectKind::Itp,
+    ProjectKind::Jui,
     ProjectKind::Jrl,
     ProjectKind::Key,
     ProjectKind::Mdl,
@@ -76,6 +128,7 @@ const ALL_PROJECT_KINDS: [ProjectKind; 29] = [
     ProjectKind::Uts,
     ProjectKind::Utt,
     ProjectKind::Utw,
+    ProjectKind::Include,
 ];
 
 impl ProjectKind {
@@ -92,6 +145,7 @@ impl ProjectKind {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Include => "include",
             Self::TwoDa => "2da",
             Self::Are => "are",
             Self::Bic => "bic",
@@ -102,6 +156,7 @@ impl ProjectKind {
             Self::Hak => "hak",
             Self::Ifo => "ifo",
             Self::Itp => "itp",
+            Self::Jui => "jui",
             Self::Jrl => "jrl",
             Self::Key => "key",
             Self::Mdl => "mdl",
@@ -128,6 +183,7 @@ impl ProjectKind {
     #[must_use]
     pub const fn layout(self) -> ProjectLayout {
         match self {
+            Self::Include => ProjectLayout::Include,
             Self::Erf | Self::Hak | Self::Mod | Self::Nwm => ProjectLayout::Erf,
             Self::Key => ProjectLayout::Key,
             _ => ProjectLayout::Resource,
@@ -146,6 +202,7 @@ impl FromStr for ProjectKind {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_ascii_lowercase().as_str() {
+            "include" => Ok(Self::Include),
             "2da" => Ok(Self::TwoDa),
             "are" => Ok(Self::Are),
             "bic" => Ok(Self::Bic),
@@ -156,10 +213,13 @@ impl FromStr for ProjectKind {
             "hak" => Ok(Self::Hak),
             "ifo" => Ok(Self::Ifo),
             "itp" => Ok(Self::Itp),
+            "jui" => Ok(Self::Jui),
             "jrl" => Ok(Self::Jrl),
             "key" => Ok(Self::Key),
             "mdl" => Ok(Self::Mdl),
-            "mod" => Ok(Self::Mod),
+            // `module` was used by early nwpkg documentation and manifests;
+            // keep accepting it while emitting the canonical `mod` spelling.
+            "mod" | "module" => Ok(Self::Mod),
             "ncs" => Ok(Self::Ncs),
             "nwm" => Ok(Self::Nwm),
             "plt" => Ok(Self::Plt),
@@ -210,6 +270,27 @@ mod tests {
             ProjectKind::Utc
         );
         assert_eq!(ProjectKind::Utc.to_string(), "utc");
+        assert_eq!(
+            "jui".parse::<ProjectKind>().expect("parse jui kind"),
+            ProjectKind::Jui
+        );
+        assert_eq!(ProjectKind::Jui.to_string(), "jui");
+    }
+
+    #[test]
+    fn project_kind_accepts_module_alias_with_canonical_output() {
+        for value in ["mod", "module", "MOD", "Module"] {
+            assert_eq!(
+                value.parse::<ProjectKind>().expect("parse module kind"),
+                ProjectKind::Mod
+            );
+        }
+
+        assert_eq!(ProjectKind::Mod.to_string(), "mod");
+        assert_eq!(
+            serde_json::to_string(&ProjectKind::Mod).expect("serialize module kind"),
+            "\"mod\""
+        );
     }
 
     #[test]

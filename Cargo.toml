@@ -1,68 +1,96 @@
 [workspace]
 default-members = ["crates/nwnrs"]
-members = ["crates/*"]
+members = [
+    "crates/*",
+    "crates/nwscript/macros",
+    "crates/nwtypes/macros",
+    "grammars/tree-sitter-nwscript",
+]
 resolver = "3"
 
 [workspace.package]
+version = "0.0.2"
 edition = "2024"
-publish = true
 license = "GPL-3.0-only"
 repository = "https://github.com/urothis/nwnrs"
-homepage = "https://github.com/urothis/nwnrs"
 
 [workspace.dependencies]
-argh = { version = "0.1", default-features = false, features = ["help"] }
-base64 = { version = "0.22", default-features = false, features = ["std"] }
-codepage = { version = "0.1", default-features = false }
-encoding_rs = { version = "0.8", default-features = false, features = [
+crossbeam-channel = "0.5.17"
+argh = { version = "0.1.19", default-features = false, features = ["help"] }
+base64 = { version = "0.23.1", default-features = false, features = ["std"] }
+bevy = { version = "=0.20.1", default-features = false }
+cc = { version = "1.15.0", default-features = false }
+encoding_rs = { version = "0.8.44", default-features = false, features = [
     "alloc",
 ] }
-flate2 = { version = "1.1", default-features = false, features = [
+flate2 = { version = "1.1.11", default-features = false, features = [
     "rust_backend",
 ] }
-image = { version = "0.25", default-features = false, features = [
+image = { version = "0.25.10", default-features = false, features = [
     "jpeg",
     "png",
     "tga",
     "webp",
 ] }
-indexmap = { version = "2.14", default-features = false }
-md5 = { version = "0.8", default-features = false }
-reqwest = { version = "0.13", default-features = false, features = [
+ignore = { version = "0.4.35", default-features = false }
+indexmap = { version = "2.15.0", default-features = false }
+lsp-server = "0.10.0"
+lsp-types = { version = "0.11.0", package = "gen-lsp-types", features = ["url"] }
+md5 = { version = "0.8.1", default-features = false }
+nwpkg = { path = "crates/nwpkg", version = "0.0.2" }
+nwscript = { path = "crates/nwscript", version = "0.0.2" }
+nwscript-macros = { path = "crates/nwscript/macros", version = "0.0.2" }
+nwtypes = { path = "crates/nwtypes", version = "0.0.2", default-features = false }
+notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
+parking_lot = "0.13.0"
+reqwest = { version = "0.13.5", default-features = false, features = [
     "json",
     "rustls",
 ] }
-rusqlite = { version = "0.40", default-features = false, features = [
+rowan = "0.17.0"
+rusqlite = { version = "0.44.0", default-features = false, features = [
     "bundled",
 ] }
-serde = { version = "1.0", default-features = false, features = [
+serde = { version = "1.0.230", default-features = false, features = [
     "derive",
     "std",
 ] }
-serde_json = { version = "1.0", default-features = false, features = [
+serde_json = { version = "1.0.157", default-features = false, features = [
     "preserve_order",
 ] }
-serde-wasm-bindgen = { version = "0.6", default-features = false, features = [
-] }
-sha1 = { version = "0.11", default-features = false }
-sha2 = { version = "0.11", default-features = false }
-tracing = { version = "0.1", default-features = false, features = [
+syn = { version = "3.0.10", default-features = false }
+sha1 = { version = "0.11.0", default-features = false }
+sha2 = { version = "0.11.3", default-features = false }
+same-file = { version = "1.0.6" }
+salsa = { version = "0.29.0", default-features = false, features = ["inventory", "macros", "salsa_unstable"] }
+tracing = { version = "0.1.45", default-features = false, features = [
     "attributes",
     "std",
 ] }
-tracing-subscriber = { version = "0.3", default-features = false, features = [
+tracing-subscriber = { version = "0.3.24", default-features = false, features = [
+    "ansi",
     "env-filter",
     "fmt",
 ] }
-tokio = { version = "1.52", default-features = false, features = ["full"] }
-texpresso = { version = "2.0", default-features = false }
-toml = { version = "1.1" }
-winreg = { version = "0.56", default-features = false }
-zstd = { version = "0.13", default-features = false, features = [
+tokio = { version = "1.55.0", default-features = false, features = ["full"] }
+texpresso = { version = "2.0.2", default-features = false }
+toml = { version = "1.2.3" }
+toml_parser = { version = "1.1.7", default-features = false, features = ["alloc", "std"] }
+ts-rs = { version = "12.0.1", default-features = false, features = ["serde-compat"] }
+tempfile = { version = "3.27.0" }
+url = { version = "2.5.9", default-features = false, features = ["std"] }
+winreg = { version = "0.56.0", default-features = false }
+zstd = { version = "0.14.6", default-features = false, features = [
     "arrays",
     "legacy",
     "zdict_builder",
 ] }
+
+[workspace.lints.cargo]
+redundant_homepage = "deny"
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+unused_workspace_package_fields = "deny"
 
 [workspace.lints.clippy]
 # Baseline safety + cleanup

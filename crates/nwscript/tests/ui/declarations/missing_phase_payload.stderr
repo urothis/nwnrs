@@ -1,0 +1,5 @@
+error: event phase payloads must be named-field structs
+  --> tests/ui/declarations/missing_phase_payload.rs:11:16
+   |
+11 |     pub struct Before;
+   |                ^^^^^^

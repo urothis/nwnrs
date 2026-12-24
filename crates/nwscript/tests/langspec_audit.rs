@@ -2,11 +2,11 @@
 
 use std::{error::Error, io};
 
-use nwnrs_nwscript::prelude::*;
+use nwscript::compiler::prelude::*;
 
 mod support;
 
-use support::{load_nss_bytes, skip_if_game_resources_unavailable, test_error};
+use support::{load_nss_bytes, propagate_game_resource_error, test_error};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -18,10 +18,11 @@ fn find_function<'a>(spec: &'a LangSpec, name: &str) -> Result<&'a BuiltinFuncti
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn pinned_nwscript_langspec_matches_expected_builtin_shape() -> TestResult {
     let source = match load_nss_bytes("nwscript.nss") {
         Ok(source) => source,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let spec = parse_langspec_bytes("nwscript.nss", &source)?;
 

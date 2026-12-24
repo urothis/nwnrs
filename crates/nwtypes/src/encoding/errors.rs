@@ -1,0 +1,52 @@
+use std::{error::Error, fmt};
+
+/// Error when an encoding label cannot be resolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownEncodingError {
+    label: String,
+}
+
+impl UnknownEncodingError {
+    /// Creates a new unknown-encoding error.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+        }
+    }
+}
+
+impl fmt::Display for UnknownEncodingError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown encoding: {}", self.label)
+    }
+}
+
+impl Error for UnknownEncodingError {}
+
+/// Error when a text conversion fails for a configured encoding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EncodingConversionError {
+    encoding:  String,
+    operation: &'static str,
+}
+
+impl EncodingConversionError {
+    pub(crate) fn new(encoding: impl Into<String>, operation: &'static str) -> Self {
+        Self {
+            encoding: encoding.into(),
+            operation,
+        }
+    }
+}
+
+impl fmt::Display for EncodingConversionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "failed to {} with encoding {}",
+            self.operation, self.encoding
+        )
+    }
+}
+
+impl Error for EncodingConversionError {}

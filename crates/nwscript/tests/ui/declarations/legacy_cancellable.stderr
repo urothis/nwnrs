@@ -1,0 +1,5 @@
+error: `cancellable(...)` was replaced by typed `outcomes(...)`; use `outcomes(Before = ContinueOrCancel, ...)`
+ --> tests/ui/declarations/legacy_cancellable.rs:8:5
+  |
+8 |     cancellable(Before)
+  |     ^^^^^^^^^^^

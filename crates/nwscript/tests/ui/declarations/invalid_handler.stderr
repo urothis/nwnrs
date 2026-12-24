@@ -1,0 +1,5 @@
+error: unknown option `handler` in `nwnrs_operation`
+ --> tests/ui/declarations/invalid_handler.rs:8:5
+  |
+8 |     handler = "not-a-rust-path",
+  |     ^^^^^^^

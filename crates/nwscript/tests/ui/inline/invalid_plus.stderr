@@ -1,0 +1,20 @@
+error[E0599]: the method `nwscript_repeat_plus` exists for struct `Vec<NwScriptSource>`, but its trait bounds were not satisfied
+ --> tests/ui/inline/invalid_plus.rs:6:10
+  |
+5 |       let _: NwScriptSource = nwscript! {
+6 |           $($values)+
+  |            ^^^^^^^^^
+  |
+ ::: $RUST/alloc/src/vec/mod.rs
+  |
+  | / pub struct Vec<
+  | |     T,
+  | |     #[stable(feature = "allocator_api", since = "1.100.0")] A: Allocator = Global,
+  | | > {
+  | |_- doesn't satisfy `Vec<NwScriptSource>: ToNwTokens` or `_: RepeatScalarExt`
+  |
+  = note: the following trait bounds were not satisfied:
+          `Vec<NwScriptSource>: ToNwTokens`
+          which is required by `Vec<NwScriptSource>: nwscript::repeat_ext::RepeatScalarExt`
+          `[NwScriptSource]: ToNwTokens`
+          which is required by `[NwScriptSource]: nwscript::repeat_ext::RepeatScalarExt`

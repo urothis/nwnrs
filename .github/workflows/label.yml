@@ -1,9 +1,8 @@
 name: Label
 on:
-    pull_request:
+    # Read the base branch label configuration without checking out PR code.
+    pull_request_target:
         branches: [ main ]
-env:
-    CARGO_TERM_COLOR: always
 concurrency:
     group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name
         || github.repository }}-${{ github.head_ref || github.ref_name }}
@@ -16,9 +15,8 @@ jobs:
             contents: read
             pull-requests: write
         steps:
-            - uses: actions/checkout@v6.0.3
             - name: Apply labels
-              uses: actions/labeler@v6.1.0
+              uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   configuration-path: .github/labeler.yml

@@ -1,0 +1,26 @@
+[package]
+name = "tree-sitter-nwscript"
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-only"
+description = "Tree-sitter grammar and Rust bindings for NWScript"
+repository.workspace = true
+readme = "README.md"
+links = "tree-sitter-nwscript"
+
+[lib]
+path = "bindings/rust/lib.rs"
+
+[build-dependencies]
+cc.workspace = true
+
+[dependencies]
+tree-sitter = "0.27.3"
+tree-sitter-language = "0.1.9"
+
+[dev-dependencies]
+nwlsp = { path = "../../crates/nwlsp", version = "0.0.2" }
+nwscript.workspace = true
+
+[lints]
+workspace = true

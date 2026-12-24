@@ -1,0 +1,13 @@
+error: unsupported missing-value policy `Zero`; expected Default or MinusOne
+  --> tests/ui/declarations/unsupported_missing_policy.rs:3:1
+   |
+ 3 | / #[nwnrs_operation(
+ 4 | |     family = Creature,
+ 5 | |     domain = Ability,
+ 6 | |     operation = GetBaseAbility,
+...  |
+ 9 | |     missing = Zero
+10 | | )]
+   | |__^
+   |
+   = note: this error originates in the attribute macro `nwnrs_operation` (in Nightly builds, run with -Z macro-backtrace for more info)

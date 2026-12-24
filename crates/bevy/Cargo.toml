@@ -1,0 +1,111 @@
+[package]
+name = "nwbevy"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+description = "Native Bevy assets and rendering for Neverwinter Nights resources"
+repository.workspace = true
+
+[features]
+default = []
+native = [
+    "bevy/bevy_winit",
+    "bevy/keyboard",
+    "bevy/mouse",
+    "bevy/multi_threaded",
+]
+install = ["nwtypes/install"]
+ui = ["install", "bevy/ui_picking", "bevy/bevy_ui_widgets", "bevy/ui_bevy_render", "bevy/tga"]
+gui = ["ui"]
+
+[dependencies]
+bevy = { workspace = true, default-features = false, features = [
+    "std",
+    "default_app",
+    "3d_bevy_render",
+    "bevy_animation",
+    "morph",
+    "morph_animation",
+    "bevy_world_serialization",
+    "mesh_picking",
+] }
+nwtypes = { workspace = true, default-features = false, features = [
+    "dds",
+    "mdl",
+    "plt",
+    "tga",
+] }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "installed_model"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "animation_and_skinning"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "static_geometry"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "material_gallery"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "hierarchy_and_attachments"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "independent_instances"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "animated_materials"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "animmesh_and_txi"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "emitters"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "ribbons_flares_chunks"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "danglymesh"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "blueprint_viewer"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "model_picking"
+required-features = ["native", "install"]
+test = false
+
+[[example]]
+name = "instancing_stress"
+required-features = ["native", "install"]
+test = false

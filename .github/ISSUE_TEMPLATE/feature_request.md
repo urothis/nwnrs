@@ -1,24 +1,15 @@
 ---
 name: Feature Request
-about: Propose a new feature!
+about: Suggest a feature
 title: ''
-labels: C-Feature, S-Needs-Triage
+labels: enhancement
 assignees: ''
 ---
 
-## What problem does this solve or what need does it fill?
+## Problem
 
-A description of why this particular feature should be added.
+What are you trying to do? How do you handle it today?
 
-## What solution would you like?
+## Proposed change
 
-The solution you propose for the problem presented.
-
-## What alternative(s) have you considered?
-
-Other solutions to solve and/or work around the problem presented.
-
-## Additional context
-
-Any other information you would like to add such as related previous work,
-screenshots, benchmarks, etc.
+Show how you would use the feature. Mention alternatives you considered.

@@ -1,20 +1,60 @@
 name: Lint
+
 on:
-    pull_request:
-        branches: [ main ]
-env:
-    CARGO_TERM_COLOR: always
-concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name
-        || github.repository }}-${{ github.head_ref || github.ref_name }}
-    cancel-in-progress: true
+  workflow_call:
+    inputs:
+      docs-only:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
 jobs:
-    lint:
-        name: Lint
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v6.0.3
-            - uses: ./.github/actions/setup-rust
-              with:
-                  components: rustfmt, clippy
-            - uses: ./.github/actions/rust-lint
+  lint:
+    name: ${{ inputs.docs-only && 'Documentation and doctests' || 'Formatting, Clippy and documentation' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ runner.arch }}-${{ inputs.docs-only && 'docs' || 'lint' }}
+          cache-bin: false
+
+      - name: Check formatting
+        if: ${{ !inputs.docs-only }}
+        shell: sh
+        run: |
+          rustup toolchain install nightly-2026-07-17 --profile minimal --component rustfmt --no-self-update
+          cargo +nightly-2026-07-17 fmt --all -- --check
+
+      - name: Run Clippy
+        if: ${{ !inputs.docs-only }}
+        shell: sh
+        run: cargo clippy --locked --workspace --all-targets --all-features --features bevy/x11 -- -D warnings
+
+      - name: Check documentation
+        shell: sh
+        env:
+          RUSTDOCFLAGS: >-
+            -D warnings
+            -D rustdoc::broken_intra_doc_links
+            -D rustdoc::private_intra_doc_links
+            -D rustdoc::missing_crate_level_docs
+            -D rustdoc::private_doc_tests
+            -D rustdoc::invalid_codeblock_attributes
+            -D rustdoc::invalid_html_tags
+            -D rustdoc::invalid_rust_codeblocks
+            -D rustdoc::bare_urls
+            -D rustdoc::unescaped_backticks
+            -D rustdoc::redundant_explicit_links
+        run: cargo doc --locked --workspace --all-features --features bevy/x11 --no-deps
+
+      - name: Test documentation examples
+        if: inputs.docs-only
+        run: cargo test --locked --workspace --doc --all-features --features bevy/x11

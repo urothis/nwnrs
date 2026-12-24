@@ -6,11 +6,13 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use nwnrs_types::prelude::*;
+use nwpkg::{ResourceIdentity, ResourceKind};
+use nwtypes::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Gff,
+    Jui,
     Ncs,
     Ssf,
     Tlk,
@@ -27,20 +29,39 @@ pub(crate) struct DirEntryInfo {
 }
 
 pub(crate) fn detect_kind(path: &Path) -> Option<Kind> {
-    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
-    Some(match extension.as_str() {
-        "gff" | "are" | "bic" | "dlg" | "fac" | "gic" | "git" | "gui" | "ifo" | "itp" | "jrl"
-        | "utc" | "utd" | "ute" | "uti" | "utm" | "utp" | "uts" | "utt" | "utw" => Kind::Gff,
-        "ncs" => Kind::Ncs,
-        "mdl" => Kind::Model,
-        "dds" | "plt" | "tga" => Kind::Texture,
-        "ssf" => Kind::Ssf,
-        "tlk" => Kind::Tlk,
-        "2da" => Kind::TwoDa,
-        "erf" | "hak" | "mod" | "nwm" => Kind::Erf,
-        "key" => Kind::Key,
+    // ResourceIdentity validates the authored resref as well as the suffix.
+    // Command dispatch still needs to reach the format parser for temporary
+    // or otherwise malformed names, so fall back to the compound extension
+    // when only the filename identity is invalid.
+    let kind = ResourceIdentity::from_path(path)
+        .ok()
+        .map(|identity| identity.kind)
+        .or_else(|| resource_kind_from_extension(path))?;
+    Some(match kind {
+        kind if kind.is_gff_family() => Kind::Gff,
+        ResourceKind::Jui => Kind::Jui,
+        ResourceKind::Ncs => Kind::Ncs,
+        ResourceKind::Mdl => Kind::Model,
+        ResourceKind::Dds | ResourceKind::Plt | ResourceKind::Tga => Kind::Texture,
+        ResourceKind::Ssf => Kind::Ssf,
+        ResourceKind::Tlk => Kind::Tlk,
+        ResourceKind::TwoDa => Kind::TwoDa,
+        ResourceKind::Erf | ResourceKind::Hak | ResourceKind::Mod | ResourceKind::Nwm => Kind::Erf,
+        ResourceKind::Key => Kind::Key,
+        ResourceKind::Set | ResourceKind::Other(_) => return None,
         _ => return None,
     })
+}
+
+fn resource_kind_from_extension(path: &Path) -> Option<ResourceKind> {
+    let filename = path.file_name()?.to_str()?;
+    let mut components = filename.rsplit('.');
+    let mut extension = components.next()?;
+    if extension.eq_ignore_ascii_case("json") {
+        extension = components.next()?;
+    }
+    let kind = ResourceKind::from_extension(extension);
+    (!matches!(kind, ResourceKind::Other(_))).then_some(kind)
 }
 
 pub(crate) fn unpacked_raw_target(destination: &Path, file_name: &str, extension: &str) -> PathBuf {
@@ -52,7 +73,7 @@ pub(crate) fn unpacked_raw_target(destination: &Path, file_name: &str, extension
 }
 
 pub(crate) fn is_project_control_file(path: &Path) -> bool {
-    nwnrs_nwpkg::is_project_control_file(path)
+    nwpkg::is_project_control_file(path)
 }
 
 pub(crate) fn parse_key_version(value: &str) -> Result<key::KeyBifVersion, String> {
@@ -131,7 +152,7 @@ pub(crate) fn sorted_dir_entries(dir: &Path) -> Result<Vec<DirEntryInfo>, String
         .map(|entry| {
             let entry =
                 entry.map_err(|error| format!("failed to read {}: {error}", dir.display()))?;
-            let file_name = entry.file_name().to_string_lossy().into_owned();
+            let file_name = nwtypes::native_path::display(Path::new(&entry.file_name()));
             Ok(DirEntryInfo {
                 file_name,
                 path: entry.path(),
@@ -146,7 +167,7 @@ pub(crate) fn sorted_dir_entries(dir: &Path) -> Result<Vec<DirEntryInfo>, String
     Ok(entries)
 }
 
-pub(crate) fn should_skip_top_level_dir(path: &Path) -> bool {
+pub(crate) fn is_excluded_vcs_directory(path: &Path) -> bool {
     matches!(
         path.file_name().and_then(OsStr::to_str),
         Some(".git" | ".svn")
@@ -267,4 +288,56 @@ fn ordinal_day(year: i32, month: u32, day: u32) -> u32 {
 
 fn is_leap_year(year: i32) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use nwpkg::{ResourceIdentity, ResourceKind};
+
+    use super::{Kind, detect_kind};
+
+    #[test]
+    fn detects_jui_binary_and_companion_suffixes() {
+        assert_eq!(detect_kind(Path::new("sample.jui")), Some(Kind::Jui));
+        assert_eq!(detect_kind(Path::new("sample.jui.json")), Some(Kind::Jui));
+        assert_eq!(detect_kind(Path::new("SAMPLE.JUI.JSON")), Some(Kind::Jui));
+        assert_eq!(detect_kind(Path::new("sample.json")), None);
+    }
+
+    #[test]
+    fn detects_plot_manager_and_plot_template_gff_suffixes() {
+        for name in [
+            "sample.ptm",
+            "sample.ptm.json",
+            "SAMPLE.PTM.JSON",
+            "sample.ptt",
+            "sample.ptt.json",
+            "SAMPLE.PTT.JSON",
+        ] {
+            assert_eq!(
+                detect_kind(Path::new(name)),
+                Some(Kind::Gff),
+                "unexpected kind for {name}",
+            );
+        }
+        assert_eq!(detect_kind(Path::new("sample.ptm.bak")), None);
+    }
+
+    #[test]
+    fn detects_nwm_as_erf_archive() {
+        assert_eq!(detect_kind(Path::new("Prelude.nwm")), Some(Kind::Erf));
+        assert_eq!(detect_kind(Path::new("XP1-Chapter 1.NWM")), Some(Kind::Erf));
+    }
+
+    #[test]
+    fn resource_identity_is_the_single_compound_suffix_authority() {
+        let identity = ResourceIdentity::from_path(Path::new("hero.UTC.JSON"))
+            .expect("compound resource identity");
+        assert_eq!(identity.kind, ResourceKind::Utc);
+        assert_eq!(identity.encoding, nwpkg::ResourceEncoding::Json);
+        assert_eq!(detect_kind(Path::new("hero.UTC.JSON")), Some(Kind::Gff));
+        assert_eq!(detect_kind(Path::new("TILES.SET")), None);
+    }
 }

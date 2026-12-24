@@ -1,0 +1,41 @@
+{
+  "name": "@nwnrs/tree-sitter-nwscript",
+  "version": "0.0.2",
+  "description": "Tree-sitter grammar and bindings for NWScript",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/urothis/nwnrs.git",
+    "directory": "grammars/tree-sitter-nwscript"
+  },
+  "files": [
+    "bindings",
+    "grammar.js",
+    "grammar.json",
+    "tree-sitter.json",
+    "src",
+    "queries",
+    "index.js",
+    "index.d.ts",
+    "binding.gyp",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "index.js",
+  "types": "index.d.ts",
+  "gypfile": true,
+  "dependencies": {
+    "node-addon-api": "^8.9.2"
+  },
+  "scripts": {
+    "generate": "tree-sitter generate grammar.js --abi 15",
+    "test": "tree-sitter test --grammar-path .",
+    "test:pack": "node test/pack.mjs"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.27.3"
+  },
+  "peerDependencies": {
+    "tree-sitter": ">=0.25.1"
+  }
+}

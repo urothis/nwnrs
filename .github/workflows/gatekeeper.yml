@@ -1,25 +1,110 @@
----
-name: Merge Gatekeeper
+name: CI
 
 on:
-    pull_request:
-        branches:
-            - main
+  pull_request:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    merge-gatekeeper:
-        runs-on: ubuntu-latest
-        # Restrict permissions of the GITHUB_TOKEN.
-        # Docs: https://docs.github.com/en/actions/using-jobs/assigning-permissions-to-jobs
-        permissions:
-            checks: read
-            statuses: read
-        steps:
-            - name: Run Merge Gatekeeper
-              # NOTE: v1 is updated to reflect the latest v1.x.y. Please use any tag/branch that suits your needs:
-              #       https://github.com/upsidr/merge-gatekeeper/tags
-              #       https://github.com/upsidr/merge-gatekeeper/branches
-              uses: upsidr/merge-gatekeeper@v1.2.1
-              with:
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  timeout: 880
+  changes:
+    name: Determine test scope
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.diff.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        name: Check files changed by the merge
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope=full
+          # Compare the PR merge commit with its base. Always test merge groups.
+          if [[ -n "$BASE" && "$(git rev-parse HEAD^1)" == "$BASE" ]]; then
+            git diff --name-only --no-renames -z "$BASE" HEAD > "$RUNNER_TEMP/paths"
+            scope=markdown
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                crates/*.md) scope=rustdoc ;;
+                README.md|CHANGELOG.md|SECURITY.md|.github/*.md) ;;
+                *) scope=full; break ;;
+              esac
+            done < "$RUNNER_TEMP/paths"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+
+  validation:
+    name: Workflows and shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate workflows with actionlint
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: Check shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
+        shell: bash
+      - name: Require pinned external actions
+        run: |
+          if ! /usr/bin/python3 -c "import yaml"; then
+            sudo apt-get update
+            sudo apt-get install -y python3-yaml
+          fi
+          /usr/bin/python3 .github/scripts/check-actions.py
+
+  test:
+    name: Tests
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
+    uses: ./.github/workflows/test.yml
+  lint:
+    name: Rust
+    needs: changes
+    if: needs.changes.outputs.scope != 'markdown'
+    uses: ./.github/workflows/lint.yml
+    with:
+      docs-only: ${{ needs.changes.outputs.scope == 'rustdoc' }}
+  dependencies:
+    name: Dependencies
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
+    uses: ./.github/workflows/dependencies.yml
+  grammar:
+    name: Grammar
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
+    uses: ./.github/workflows/grammar.yml
+
+  # The main branch ruleset requires this exact check name.
+  merge-gatekeeper:
+    needs: [changes, validation, test, lint, dependencies, grammar]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all checks selected for this scope
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '
+            .changes.outputs.scope as $scope |
+            .changes.result == "success" and .validation.result == "success" and
+            (["full", "rustdoc", "markdown"] | index($scope) != null) and
+            .lint.result == (if $scope == "markdown" then "skipped" else "success" end) and
+            all(.test, .dependencies, .grammar; .result == (if $scope == "full" then "success" else "skipped" end))
+          ' <<< "$RESULTS"

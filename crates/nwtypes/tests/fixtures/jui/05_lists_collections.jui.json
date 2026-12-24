@@ -1,0 +1,301 @@
+{
+  "accepts_input": true,
+  "border": true,
+  "closable": true,
+  "collapsed": false,
+  "edge_constraint": null,
+  "font": "",
+  "geometry": {
+    "h": 560.0,
+    "w": 620.0,
+    "x": -1.0,
+    "y": -1.0
+  },
+  "resizable": true,
+  "root": {
+    "children": [
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      },
+      {
+        "children": [
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          },
+          {
+            "border": true,
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "direction": 0,
+                        "elements": [
+                          "General",
+                          "Details",
+                          "Notes"
+                        ],
+                        "height": 35.0,
+                        "id": "collection_tabs",
+                        "label": null,
+                        "type": "tabbar",
+                        "value": {
+                          "bind": "tab_selected",
+                          "number_flags": 0,
+                          "number_precision": 0,
+                          "text_flags": 0
+                        },
+                        "width": 520.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 35.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 8.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "border": true,
+                        "height": 240.0,
+                        "id": "collection_list",
+                        "label": null,
+                        "row_count": {
+                          "bind": "row_count",
+                          "number_flags": 0,
+                          "number_precision": 0,
+                          "text_flags": 0
+                        },
+                        "row_height": 28.0,
+                        "row_template": [
+                          [
+                            {
+                              "id": "row_name_cell",
+                              "label": null,
+                              "height": 28.0,
+                              "text_halign": 1,
+                              "text_valign": 0,
+                              "type": "label",
+                              "value": {
+                                "bind": "row_name",
+                                "number_flags": 0,
+                                "number_precision": 0,
+                                "text_flags": 0
+                              }
+                            },
+                            220.0,
+                            true
+                          ],
+                          [
+                            {
+                              "id": "row_value_cell",
+                              "label": null,
+                              "height": 28.0,
+                              "text_halign": 2,
+                              "text_valign": 0,
+                              "type": "label",
+                              "value": {
+                                "bind": "row_value",
+                                "number_flags": 0,
+                                "number_precision": 2,
+                                "text_flags": 0
+                              }
+                            },
+                            90.0,
+                            false
+                          ],
+                          [
+                            {
+                              "id": "row_select_cell",
+                              "label": "Choose",
+                              "height": 28.0,
+                              "type": "button_select",
+                              "value": {
+                                "bind": "row_selected",
+                                "number_flags": 0,
+                                "number_precision": 0,
+                                "text_flags": 0
+                              }
+                            },
+                            80.0,
+                            false
+                          ]
+                        ],
+                        "scrollbars": 2,
+                        "type": "list",
+                        "value": null,
+                        "width": 520.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 240.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 8.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "elements": [
+                          [
+                            "One",
+                            1
+                          ],
+                          [
+                            "Two",
+                            2
+                          ],
+                          [
+                            "Three",
+                            3
+                          ]
+                        ],
+                        "height": 32.0,
+                        "id": "collection_combo",
+                        "label": null,
+                        "type": "combo",
+                        "value": {
+                          "bind": "combo_selected",
+                          "number_flags": 0,
+                          "number_precision": 0,
+                          "text_flags": 0
+                        },
+                        "width": 260.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 32.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  },
+                  {
+                    "height": 8.0,
+                    "label": null,
+                    "type": "spacer",
+                    "value": null
+                  },
+                  {
+                    "children": [
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      },
+                      {
+                        "direction": 1,
+                        "elements": [
+                          "North",
+                          "East",
+                          "South",
+                          "West"
+                        ],
+                        "height": 126.0,
+                        "id": "collection_options",
+                        "label": null,
+                        "type": "options",
+                        "value": {
+                          "bind": "option_selected",
+                          "number_flags": 0,
+                          "number_precision": 0,
+                          "text_flags": 0
+                        },
+                        "width": 320.0
+                      },
+                      {
+                        "label": null,
+                        "type": "spacer",
+                        "value": null
+                      }
+                    ],
+                    "height": 126.0,
+                    "label": null,
+                    "type": "row",
+                    "value": null
+                  }
+                ],
+                "height": 480.0,
+                "label": null,
+                "type": "col",
+                "value": null,
+                "width": 560.0
+              }
+            ],
+            "height": 480.0,
+            "label": null,
+            "scrollbars": 0,
+            "type": "group",
+            "value": null,
+            "width": 560.0
+          },
+          {
+            "label": null,
+            "type": "spacer",
+            "value": null
+          }
+        ],
+        "height": 480.0,
+        "label": null,
+        "type": "row",
+        "value": null
+      },
+      {
+        "label": null,
+        "type": "spacer",
+        "value": null
+      }
+    ],
+    "label": null,
+    "type": "col",
+    "value": null
+  },
+  "size_constraint": null,
+  "title": "Lists and Collections",
+  "transparent": false,
+  "version": 1
+}

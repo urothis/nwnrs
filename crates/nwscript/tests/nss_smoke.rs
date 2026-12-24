@@ -2,11 +2,11 @@
 
 use std::error::Error;
 
-use nwnrs_nwscript::prelude::*;
+use nwscript::{CancellationToken, compiler::prelude::*};
 
 mod support;
 
-use support::{load_ncs_bytes, load_nss_bytes, skip_if_game_resources_unavailable, test_error};
+use support::{load_ncs_bytes, load_nss_bytes, propagate_game_resource_error, test_error};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -30,7 +30,7 @@ impl ScriptResolver for InstallScriptResolver {
     fn resolve_script_bytes(
         &self,
         script_name: &str,
-        res_type: nwnrs_types::resman::prelude::ResType,
+        res_type: nwtypes::resman::prelude::ResType,
     ) -> Result<Option<Vec<u8>>, SourceError> {
         if res_type != NW_SCRIPT_SOURCE_RES_TYPE {
             return Ok(None);
@@ -51,6 +51,34 @@ impl ScriptResolver for InstallScriptResolver {
 
         Ok(None)
     }
+
+    fn resolve_script_bytes_with_cancellation(
+        &self,
+        script_name: &str,
+        res_type: nwtypes::resman::prelude::ResType,
+        max_bytes: usize,
+        cancellation: &CancellationToken,
+    ) -> Result<Option<Vec<u8>>, SourceError> {
+        cancellation
+            .check()
+            .map_err(|_error| SourceError::Cancelled)?;
+        let resolved = self.resolve_script_bytes(script_name, res_type)?;
+        cancellation
+            .check()
+            .map_err(|_error| SourceError::Cancelled)?;
+        if let Some(bytes) = &resolved
+            && bytes.len() > max_bytes
+        {
+            return Err(SourceError::resource_limit(
+                script_name,
+                format!(
+                    "installed source contains {} bytes, exceeding configured maximum {max_bytes}",
+                    bytes.len()
+                ),
+            ));
+        }
+        Ok(resolved)
+    }
 }
 
 fn load_installed_langspec() -> Result<LangSpec, Box<dyn Error>> {
@@ -60,14 +88,15 @@ fn load_installed_langspec() -> Result<LangSpec, Box<dyn Error>> {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_parses_and_analyzes() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let source = match load_nss_bytes(POSITIVE_SCRIPT) {
         Ok(source) => source,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let script = parse_bytes(SourceId::new(1), &source, Some(&langspec))?;
     analyze_script(&script, Some(&langspec))?;
@@ -75,14 +104,15 @@ fn installed_script_parses_and_analyzes() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_compiles_to_deterministic_ncs() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let source = match load_nss_bytes(POSITIVE_SCRIPT) {
         Ok(source) => source,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let script = parse_bytes(SourceId::new(2), &source, Some(&langspec))?;
 
@@ -138,18 +168,19 @@ fn run_less_than_quarter_hit_points(
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn install_backed_reference_ncs_matches_every_optimization_combination() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let source = match load_nss_bytes(POSITIVE_SCRIPT) {
         Ok(source) => source,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let reference_ncs = match load_ncs_bytes("xp1_less25hp.ncs") {
         Ok(ncs) => ncs,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let script = parse_bytes(SourceId::new(3), &source, Some(&langspec))?;
 
@@ -185,14 +216,15 @@ fn install_backed_reference_ncs_matches_every_optimization_combination() -> Test
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_script_compiles_to_parseable_ndb() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let source = match load_nss_bytes(POSITIVE_SCRIPT) {
         Ok(source) => source,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let (source_map, root_id) = {
         let mut source_map = SourceMap::new();
@@ -228,16 +260,17 @@ fn installed_script_compiles_to_parseable_ndb() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn installed_negative_scripts_fail_at_the_expected_frontend_boundary() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
 
     for (index, (path, reason)) in NEGATIVE_SCRIPTS.iter().enumerate() {
         let source = match load_nss_bytes(path) {
             Ok(source) => source,
-            Err(error) => return skip_if_game_resources_unavailable(error),
+            Err(error) => return propagate_game_resource_error(error),
         };
         let source_id = SourceId::new(10_000 + u32::try_from(index)?);
 
@@ -282,10 +315,11 @@ fn installed_negative_scripts_fail_at_the_expected_frontend_boundary() -> TestRe
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_parses_through_install_resolver() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let resolver = InstallScriptResolver;
 
@@ -299,10 +333,11 @@ fn include_backed_script_parses_through_install_resolver() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_semantically_analyzes_through_install_resolver() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let resolver = InstallScriptResolver;
     let script = parse_resolved_script(
@@ -317,10 +352,11 @@ fn include_backed_script_semantically_analyzes_through_install_resolver() -> Tes
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_compiles_to_valid_ncs() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let resolver = InstallScriptResolver;
     let script = parse_resolved_script(
@@ -336,10 +372,11 @@ fn include_backed_script_compiles_to_valid_ncs() -> TestResult {
 }
 
 #[test]
+#[ignore = "requires an installed copy of NWN:EE"]
 fn include_backed_script_compiles_to_parseable_ndb() -> TestResult {
     let langspec = match load_installed_langspec() {
         Ok(value) => value,
-        Err(error) => return skip_if_game_resources_unavailable(error),
+        Err(error) => return propagate_game_resource_error(error),
     };
     let resolver = InstallScriptResolver;
     let bundle = load_source_bundle(&resolver, INCLUDE_SCRIPT, SourceLoadOptions::default())?;
