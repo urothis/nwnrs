@@ -19,6 +19,7 @@ use nwtypes::{
 
 const NSS: ResType = ResType(2009);
 const NCS: u16 = 2010;
+const NDB: u16 = 2064;
 
 #[repr(C)]
 struct NativeCompileResult {
@@ -54,6 +55,7 @@ unsafe extern "C" {
 struct State {
     compiler: *mut c_void,
     sources:  BTreeMap<String, Vec<u8>>,
+    debug:    Option<Vec<u8>>,
     output:   Option<Vec<u8>>,
 }
 
@@ -67,6 +69,7 @@ impl Default for State {
         Self {
             compiler: ptr::null_mut(),
             sources:  BTreeMap::new(),
+            debug:    None,
             output:   None,
         }
     }
@@ -83,7 +86,7 @@ extern "C" fn write_file(
     size: usize,
     _binary: bool,
 ) -> i32 {
-    if res_type != NCS || (data.is_null() && size != 0) {
+    if !matches!(res_type, NCS | NDB) || (data.is_null() && size != 0) {
         return 1;
     }
     let bytes = if size == 0 {
@@ -91,7 +94,14 @@ extern "C" fn write_file(
     } else {
         unsafe { std::slice::from_raw_parts(data, size) }.to_vec()
     };
-    STATE.with(|state| state.borrow_mut().output = Some(bytes));
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        if res_type == NCS {
+            state.output = Some(bytes);
+        } else {
+            state.debug = Some(bytes);
+        }
+    });
     0
 }
 
@@ -160,6 +170,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map_or_else(|| PathBuf::from("audit-output"), PathBuf::from);
     std::fs::create_dir_all(&output_dir)?;
 
+    let level = std::env::var("NWNRS_AUDIT_LEVEL").unwrap_or_else(|_| "O1".into());
+    let flags = match level.as_str() {
+        "O0" => OptimizationFlags::O0,
+        "O1" => OptimizationFlags::O1,
+        "O2" => OptimizationFlags::O2,
+        "O3" => OptimizationFlags::O3,
+        _ => return Err("NWNRS_AUDIT_LEVEL must be O0, O1, O2 or O3".into()),
+    };
+    let debug = match std::env::var("NWNRS_AUDIT_DEBUG").as_deref() {
+        Ok("1") => true,
+        Ok("0") | Err(std::env::VarError::NotPresent) => false,
+        _ => return Err("NWNRS_AUDIT_DEBUG must be 0 or 1".into()),
+    };
     let root = find_nwnrs_root("")?;
     let user = find_user_root("")?;
     let keys = [
@@ -212,7 +235,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let corpus_manifest_sha256 = sha256_digest(corpus_manifest.as_bytes()).to_string();
     STATE.with(|state| state.borrow_mut().sources = sources);
 
-    let reference = unsafe { scriptCompApiNewCompiler(2009, 2010, 2064, write_file, load_file) };
+    let reference =
+        unsafe { scriptCompApiNewCompiler(2009, NCS.into(), NDB.into(), write_file, load_file) };
     if reference.is_null() {
         return Err("reference compiler allocation failed".into());
     }
@@ -221,17 +245,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         scriptCompApiInitCompiler(
             reference,
             CString::new("nwscript")?.as_ptr(),
-            false,
+            debug,
             16,
             ptr::null(),
             CString::new("scriptout")?.as_ptr(),
         );
-        scriptCompApiSetOptimizationFlags(reference, 1);
+        scriptCompApiSetOptimizationFlags(reference, flags.bits().into());
     }
 
     let mut options = CompilerSessionOptions::default();
-    options.emit_debug = false;
-    options.compile.optimizations = OptimizationFlags::O1;
+    options.emit_debug = debug;
+    options.compile.optimizations = flags;
     options.compile.semantic.require_entrypoint = true;
     options.compile.semantic.allow_conditional_script = true;
     let mut rust = CompilerSession::with_options(&resolver, options);
@@ -240,12 +264,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "name\tinput_sha256\tsource_origin\treference_status\treference_code\treference_len\t",
         "reference_sha256\t",
         "rust_status\trust_code\trust_len\trust_sha256\tmatch\tfirst_difference\t",
-        "reference_message\trust_message\n",
+        "reference_message\trust_message\tndb_match\tndb_first_difference\n",
     ));
     let mut reference_success = 0usize;
     let mut rust_success = 0usize;
     let mut both_success = 0usize;
     let mut exact = 0usize;
+    let mut debug_mismatches = 0usize;
     let mut byte_mismatches = 0usize;
     let mut classification_mismatches = 0usize;
     let mut both_failed = 0usize;
@@ -255,7 +280,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut mismatches = Vec::new();
 
     for (index, name) in names.iter().enumerate() {
-        STATE.with(|state| state.borrow_mut().output = None);
+        STATE.with(|state| {
+            let mut state = state.borrow_mut();
+            state.output = None;
+            state.debug = None;
+        });
         let native =
             unsafe { scriptCompApiCompileFile(reference, CString::new(name.as_str())?.as_ptr()) };
         let native_message = if native.message.is_null() {
@@ -267,6 +296,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .to_owned()
         };
         let native_output = STATE.with(|state| state.borrow_mut().output.take());
+        let native_debug = STATE.with(|state| state.borrow_mut().debug.take());
         let native_ok = native.code == 0;
         if native_ok {
             reference_success += 1;
@@ -276,12 +306,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         let rust_result = rust.compile_script_name(name);
-        let (rust_output, rust_error, rust_message) = match rust_result {
+        let (rust_output, rust_debug, rust_error, rust_message) = match rust_result {
             Ok(artifacts) => {
                 rust_success += 1;
-                (Some(artifacts.ncs), None, String::new())
+                (Some(artifacts.ncs), artifacts.ndb, None, String::new())
             }
-            Err(error) => (None, rust_code(&error), error.to_string()),
+            Err(error) => (None, None, rust_code(&error), error.to_string()),
         };
         let rust_ok = rust_output.is_some();
 
@@ -328,6 +358,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
 
+        let mut debug_match = "";
+        let mut debug_offset = String::new();
+        if debug && native_ok && rust_ok {
+            if let (Some(left), Some(right)) = (&native_debug, &rust_debug) {
+                if left == right {
+                    debug_match = "true";
+                } else {
+                    let offset = left
+                        .iter()
+                        .zip(right)
+                        .position(|(a, b)| a != b)
+                        .unwrap_or(left.len().min(right.len()));
+                    debug_offset = offset.to_string();
+                    mismatches.push(format!("{name}: NDB byte mismatch at {offset}"));
+                }
+            } else {
+                mismatches.push(format!("{name}: missing NDB output"));
+            }
+            if debug_match.is_empty() {
+                debug_match = "false";
+                debug_mismatches += 1;
+            }
+        }
         let native_len = native_output.as_ref().map(Vec::len);
         let rust_len = rust_output.as_ref().map(Vec::len);
         let native_hash = native_output.as_ref().map(sha256_digest);
@@ -337,7 +390,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .ok_or_else(|| format!("missing input record for {name}"))?;
         writeln!(
             rows,
-            "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{is_match}\t{}\t{}\t{}",
+            "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{is_match}\t{}\t{}\t{}\\
+             t{debug_match}\t{debug_offset}",
             input.sha256,
             field(&input.origin),
             if native_ok { "success" } else { "failure" },
@@ -366,6 +420,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     STATE.with(|state| state.borrow_mut().compiler = ptr::null_mut());
 
     let mut summary = String::from("# Exhaustive NWScript compiler parity audit\n\n");
+    writeln!(
+        summary,
+        "- Optimization level: {level}, debug enabled: {debug}"
+    )?;
     writeln!(summary, "- Total effective NSS resources: {}", names.len())?;
     writeln!(
         summary,
@@ -381,6 +439,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "- Rust successes / failures: {rust_success} / {}",
         names.len() - rust_success
     )?;
+    if debug {
+        writeln!(
+            summary,
+            "- Exact NDB byte matches: {}",
+            both_success - debug_mismatches
+        )?;
+        writeln!(summary, "- NDB byte mismatches: {debug_mismatches}")?;
+    }
     writeln!(summary, "- Both succeeded: {both_success}")?;
     writeln!(summary, "- Exact NCS byte matches: {exact}")?;
     writeln!(summary, "- NCS byte mismatches: {byte_mismatches}")?;
@@ -403,15 +469,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::write(output_dir.join("results.tsv"), rows)?;
     std::fs::write(output_dir.join("summary.md"), &summary)?;
     print!("{summary}");
-    if byte_mismatches != 0
+    if debug_mismatches != 0
+        || byte_mismatches != 0
         || classification_mismatches != 0
         || differing_codes != 0
         || harness_failures != 0
     {
         return Err(format!(
-            "parity audit failed: byte mismatches={byte_mismatches}, classification \
-             mismatches={classification_mismatches}, rejection-code mismatches={differing_codes}, \
-             harness failures={harness_failures}"
+            "parity audit failed: NDB mismatches={debug_mismatches}, NCS \
+             mismatches={byte_mismatches}, classification mismatches={classification_mismatches}, \
+             rejection-code mismatches={differing_codes}, harness failures={harness_failures}"
         )
         .into());
     }

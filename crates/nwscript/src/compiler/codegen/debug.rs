@@ -7,6 +7,7 @@ use crate::{
 };
 
 pub(super) fn build_ndb(
+    script: &crate::Script,
     hir: &HirModule,
     langspec: Option<&LangSpec>,
     source_map: &SourceMap,
@@ -18,7 +19,65 @@ pub(super) fn build_ndb(
     let mut file_order = Vec::new();
     let mut file_indices = BTreeMap::new();
 
-    for line in &output.lines {
+    // Files and function identifiers are registered before dead-code removal.
+    // The binary ranges below follow the final layout instead.
+    let mut identifiers = BTreeMap::new();
+    let mut global_lines = output.lines.iter();
+    let mut ordered_lines = Vec::new();
+    let globals = output.functions.get("#globals");
+    let mut cursor = globals.map(|g| g.start);
+    for (index, item) in script.items.iter().enumerate() {
+        check_codegen_cancellation(cancellation)?;
+        match item {
+            crate::TopLevelItem::Global(decl) if decl.ty.is_const => {
+                for var in &decl.declarators {
+                    identifiers.insert(var.name.as_str(), index);
+                }
+            }
+            crate::TopLevelItem::Global(decl) => {
+                for _ in &decl.declarators {
+                    if let Some(line) = global_lines.next() {
+                        cursor = Some(line.end);
+                        ordered_lines.push(*line);
+                    }
+                }
+            }
+            crate::TopLevelItem::Struct(decl) => {
+                if let Some(label) = cursor {
+                    for field in &decl.fields {
+                        let span = field.span;
+                        if let Some(loc) = source_map
+                            .get(span.source_id)
+                            .and_then(|f| f.location(span.start))
+                        {
+                            ordered_lines.push(super::LineDebugInfo {
+                                source_id: span.source_id,
+                                line_num:  loc.line,
+                                start:     label,
+                                end:       label,
+                            });
+                        }
+                    }
+                }
+            }
+            crate::TopLevelItem::Function(decl) => {
+                identifiers.entry(decl.name.as_str()).or_insert(index);
+            }
+            crate::TopLevelItem::Include(_) => {}
+        }
+    }
+    for source in ordered_lines.iter().map(|line| line.source_id).chain(
+        hir.functions
+            .iter()
+            .filter(|f| !f.is_builtin && f.body.is_some())
+            .map(|f| f.span.source_id),
+    ) {
+        if let std::collections::btree_map::Entry::Vacant(entry) = file_indices.entry(source) {
+            entry.insert(file_order.len());
+            file_order.push(source);
+        }
+    }
+    for line in ordered_lines.iter().chain(global_lines) {
         check_codegen_cancellation(cancellation)?;
         let file = source_map.get(line.source_id).ok_or_else(|| {
             CodegenError::new(
@@ -71,7 +130,7 @@ pub(super) fn build_ndb(
         });
     }
 
-    let structs = hir
+    let mut structs = hir
         .structs
         .iter()
         .map(|structure| {
@@ -93,34 +152,39 @@ pub(super) fn build_ndb(
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    let functions = hir
+    structs.insert(
+        0,
+        NdbStruct {
+            label:  "vector".into(),
+            fields: ["x", "y", "z"]
+                .into_iter()
+                .map(|name| NdbStructField {
+                    label: name.into(),
+                    ty:    NdbType::Float,
+                })
+                .collect(),
+        },
+    );
+    let mut seen = std::collections::BTreeSet::new();
+    let mut functions = hir
         .functions
         .iter()
-        .filter(|function| !function.is_builtin)
+        .filter(|function| !function.is_builtin && seen.insert(&function.name))
         .map(|function| {
             check_codegen_cancellation(cancellation)?;
-            let info = output.functions.get(&function.name).ok_or_else(|| {
-                CodegenError::new(
-                    Some(function.span),
-                    format!("missing debug range for {:?}", function.name),
-                )
-            })?;
+            let (binary_start, binary_end) = match output.functions.get(&function.name) {
+                Some(info) if output.label_offsets.contains_key(&info.start) => (
+                    debug_label_offset(output, info.start, "function start", Some(function.span))?,
+                    debug_label_offset(output, info.end, "function end", Some(function.span))?,
+                ),
+                _ => (u32::MAX, u32::MAX),
+            };
             Ok::<_, CodegenError>(NdbFunction {
-                label:        function.name.clone(),
-                binary_start: debug_label_offset(
-                    output,
-                    info.start,
-                    "function start",
-                    Some(function.span),
-                )?,
-                binary_end:   debug_label_offset(
-                    output,
-                    info.end,
-                    "function end",
-                    Some(function.span),
-                )?,
-                return_type:  debug_type_for_semantic(&function.return_type, hir, langspec)?,
-                args:         function
+                label: function.name.clone(),
+                binary_start,
+                binary_end,
+                return_type: debug_type_for_semantic(&function.return_type, hir, langspec)?,
+                args: function
                     .parameters
                     .iter()
                     .map(|parameter| {
@@ -132,6 +196,36 @@ pub(super) fn build_ndb(
         })
         .collect::<Result<Vec<_>, _>>()?;
 
+    // Constants occupy entries in the native identifier table alongside
+    // declared functions, with no executable range.
+    for global in hir.globals.iter().filter(|g| g.is_const) {
+        functions.push(NdbFunction {
+            label:        global.name.clone(),
+            binary_start: u32::MAX,
+            binary_end:   u32::MAX,
+            return_type:  debug_type_for_semantic(&global.ty, hir, langspec)?,
+            args:         Vec::new(),
+        });
+    }
+    functions.sort_by_key(|f| identifiers.get(f.label.as_str()).copied());
+    for name in ["#loader", "#globals"] {
+        if let Some(info) = output.functions.get(name) {
+            functions.push(NdbFunction {
+                label:        name.into(),
+                binary_start: debug_label_offset(output, info.start, "wrapper start", None)?,
+                binary_end:   debug_label_offset(output, info.end, "wrapper end", None)?,
+                return_type:  if name == "#loader"
+                    && output.functions.contains_key("StartingConditional")
+                    && !output.functions.contains_key("main")
+                {
+                    NdbType::Int
+                } else {
+                    NdbType::Void
+                },
+                args:         Vec::new(),
+            });
+        }
+    }
     let variables = output
         .variables
         .iter()
@@ -222,8 +316,9 @@ fn debug_type_for_semantic(
                 .ok_or_else(|| {
                     CodegenError::new(None, format!("unknown debug structure {name:?}"))
                 })?;
-            NdbType::Struct(index)
+            NdbType::Struct(index + 1)
         }
-        SemanticType::Vector | SemanticType::Action => NdbType::Unknown,
+        SemanticType::Vector => NdbType::Struct(0),
+        SemanticType::Action => NdbType::Unknown,
     })
 }

@@ -127,6 +127,9 @@ pub struct NdbStruct {
 }
 
 /// Function entry in an `NDB` file.
+///
+/// The native identifier table also includes named constants and functions
+/// removed by optimization. Both offsets are `u32::MAX` for these entries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NdbFunction {
     /// Function name.

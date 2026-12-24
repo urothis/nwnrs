@@ -21,6 +21,7 @@ pub(super) struct VariableDebugInfo {
     pub(super) stack_loc: u32,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct LineDebugInfo {
     pub(super) source_id: SourceId,
     pub(super) line_num:  usize,
@@ -83,7 +84,8 @@ impl Assembler {
         });
     }
 
-    pub(super) fn meld_instructions(&mut self) {
+    pub(super) fn meld_instructions(&mut self) -> Vec<LabelId> {
+        let mut allocations = Vec::new();
         let mut pending = VecDeque::from(std::mem::take(&mut self.items));
         let mut optimized = Vec::with_capacity(self.items.len());
         while !pending.is_empty() {
@@ -106,20 +108,25 @@ impl Assembler {
                     }
                 }
                 match (instructions.as_slice(), positions.as_slice()) {
-                    ([first, second, third, fourth], [_, second_pos, _, fourth_pos]) => {
+                    ([first, second, third, fourth], [first_pos, second_pos, _, fourth_pos]) => {
                         melded_instruction([first, second, third, fourth])
-                            .map(|replacement| (replacement, *second_pos, *fourth_pos))
+                            .map(|replacement| (replacement, *first_pos, *second_pos, *fourth_pos))
                     }
                     _ => None,
                 }
             };
 
-            if let Some((replacement, constant_position, end_position)) = candidate {
+            if let Some((replacement, allocation_position, constant_position, end_position)) =
+                candidate
+            {
                 let mut leading_labels = Vec::new();
                 let mut trailing_labels = Vec::new();
                 for position in 0..=end_position {
                     if let Some(AssemblyItem::Label(label)) = pending.pop_front() {
                         if position < constant_position {
+                            if position > allocation_position {
+                                allocations.push(label);
+                            }
                             leading_labels.push(AssemblyItem::Label(label));
                         } else {
                             trailing_labels.push(AssemblyItem::Label(label));
@@ -134,6 +141,7 @@ impl Assembler {
             }
         }
         self.items = optimized;
+        allocations
     }
 
     pub(super) fn finalize(self) -> Result<ResolvedAssembly, CodegenError> {

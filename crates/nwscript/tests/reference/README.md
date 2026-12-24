@@ -13,23 +13,35 @@ Append a test name to run just one comparison.
 
 | Test | Checks |
 | --- | --- |
-| `vanilla_bytecode_parity` | Acceptance, signed rejection codes and exact NCS bytes for the English game scripts |
+| `vanilla_bytecode_parity` | Acceptance, signed rejection codes, bytecode (NCS) and debug records (NDB) for the English game scripts |
 | `native_error_parity` | Native diagnostic codes for parser and compiler fixtures |
 | `lowered_bytecode_parity` | Bytecode after lowering enums, aliases, `match`, `static_assert` and switches |
 
-Both compilers use O1 without NDB. Message wording can differ. The corpus
-must contain 4,144 unique case-insensitive NSS names including `nwscript.nss`
+The corpus test runs eight comparisons. At each level from O0 through O3,
+it compares NCS bytes with debugging off, then compares both NCS and NDB
+bytes with debugging on. The two focused tests use O1 without debugging.
+Diagnostic wording can differ.
+
+The corpus must contain 4,144 unique case-insensitive NSS names including `nwscript.nss`
 from `nwn_base`, `nwn_base_loc`, `nwn_retail` and `nwn_retail_loc`.
 Overrides, NWSync and extra archives or directories are excluded.
 
 Before reporting mismatches, the corpus test writes `summary.md`,
 `corpus-manifest.tsv` (sorted names and input hashes) and `results.tsv`
-(origins, codes, hashes, lengths and first differing bytes) under
-`target/reference/reports/`. Set `NWNRS_AUDIT_OUTPUT` to change the directory.
+(origins, codes, bytecode hashes, lengths and first differences). Each run
+has its own directory under `target/reference/reports/`, from `O0-ncs` to
+`O3-ndb`. Set `NWNRS_AUDIT_OUTPUT` to change the parent directory.
+
+For a quick check without game files or a native compiler, run the portable
+test against the hashes of a small script compiled by the C++ reference.
+
+```bash
+cargo test -p nwscript --lib native_bytecode_and_debug_records
+```
 
 ## Recorded runs
 
-Both runs used corpus SHA-256
+These runs used corpus SHA-256
 `9c4ef0c9b8ea742baa97c519a8fd10c3167b9e0a8d9c40b530b8494285dcaffd`.
 Both compilers accepted the same 4,000 scripts and agreed on all 144 rejections.
 

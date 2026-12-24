@@ -207,6 +207,9 @@ pub struct ExpressionStmt {
 /// `if` statement.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IfStmt {
+    /// Location of the optional `else` keyword for debugger stepping.
+    #[serde(default)]
+    pub else_span:   Option<crate::Span>,
     /// Span of the whole statement.
     pub span:        Span,
     /// Condition expression.

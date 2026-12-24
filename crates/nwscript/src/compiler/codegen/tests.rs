@@ -590,13 +590,23 @@ fn optimized_compiles_preserve_coherent_ndb_ranges() {
                 .any(|function| function.label == "main")
         );
         assert!(
-            !ndb.functions
+            ndb.functions
                 .iter()
                 .any(|function| function.label == "Unused")
         );
-        assert!(ndb.functions.iter().all(|function| {
-            function.binary_start <= function.binary_end && function.binary_end <= code_size
-        }));
+        for function in &ndb.functions {
+            if function.label == "Unused" {
+                assert_eq!(
+                    (function.binary_start, function.binary_end),
+                    (u32::MAX, u32::MAX)
+                );
+            } else {
+                assert!(
+                    function.binary_start <= function.binary_end
+                        && function.binary_end <= code_size
+                );
+            }
+        }
         assert!(
             ndb.lines.iter().all(|line| {
                 line.binary_start <= line.binary_end && line.binary_end <= code_size
@@ -1163,5 +1173,108 @@ fn float_constants_use_native_six_decimal_substitution() -> Result<(), Box<dyn s
             .collect();
         assert_eq!(actual, expected, "{optimizations:?}");
     }
+    Ok(())
+}
+
+#[test]
+fn native_bytecode_and_debug_records_at_every_optimization_level()
+-> Result<(), Box<dyn std::error::Error>> {
+    use nwtypes::checksums::sha256_digest;
+
+    // The native compiler assigns IDs before pruning functions and preserves
+    // an else marker even if its nested branch folds away.
+    let source = r#"const int OFF = 0;
+void Run(int n);
+int Unused() { return 42; }
+void main() {
+    int n = 1;
+    if (n) {
+        Run(n);
+    } else if (OFF) {
+        Run(0);
+    }
+}
+void Run(int n) {
+    for (; n > 0; n--) {
+        n = n - 1;
+    }
+}
+"#;
+    let mut sources = SourceMap::new();
+    let root = sources.add_file("parity", source.as_bytes().to_vec());
+    let script = parse_text(root, source, None)?;
+    // SHA-256 of the native C++ compiler's NCS and NDB for the source above.
+    for (optimizations, ncs, ndb) in [
+        (
+            OptimizationFlags::O0,
+            "642553a745a369002ef8657c7acbcf7dca9283a2edc79a6f9a04653f32f34816",
+            "1cf90467f8678e4a3c4ea6804f8eb6e5c915ed4d5d5e4e7d40e9da94738a0664",
+        ),
+        (
+            OptimizationFlags::O1,
+            "a5961bcf447f9c7bbc0fef8383f1c25de10928a3c40e40150b0308b40497830d",
+            "d06922e29392960332b527755c2b7fa01972a905af4345aebb0cb4f19edb97d2",
+        ),
+        (
+            OptimizationFlags::O2,
+            "8e12b9f4fd0f8b93dfb0f128b2785c54f656f46a9a418d4643c8be1569a506dc",
+            "2d3f6880de68a175461d23a84e65b44440d322744ed3fadf72329639cb47fd32",
+        ),
+        (
+            OptimizationFlags::O3,
+            "1ccc64579bad77e3e229df4a0a362b7b866058f8a8f501c79227ad4e7ed8a607",
+            "b07aec57f9c4eca0f2ffa172e38dfc4b16c4caef2cec9bc66e16947206047f49",
+        ),
+    ] {
+        let options = CompileOptions {
+            optimizations,
+            ..CompileOptions::default()
+        };
+        let plain = compile_script(&script, None, options)?;
+        let debug = compile_script_with_source_map(&script, &sources, root, None, options)?;
+        assert_eq!(
+            plain.ncs, debug.ncs,
+            "{optimizations:?} debug mode changed bytecode"
+        );
+        assert_eq!(
+            sha256_digest(&plain.ncs).to_string(),
+            ncs,
+            "{optimizations:?} NCS"
+        );
+        assert_eq!(
+            sha256_digest(debug.ndb.expect("debug output")).to_string(),
+            ndb,
+            "{optimizations:?} NDB"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn void_definition_controls_saved_action_stack_despite_legacy_prototype()
+-> Result<(), Box<dyn std::error::Error>> {
+    let spec = test_langspec();
+    let script = parse_text(
+        SourceId::new(0),
+        r#"
+        object Later(float delay);
+        void Later(float delay) {
+            DelayCommand(delay, SpeakString("hello"));
+        }
+        void main() {}
+    "#,
+        Some(&spec),
+    )?;
+    let compiled = compile_script(&script, Some(&spec), CompileOptions::default())?;
+    let instructions = decode_ncs_instructions(&compiled.ncs)?;
+    let saved = instructions
+        .iter()
+        .find(|i| i.opcode == NcsOpcode::StoreState)
+        .expect("action capture");
+    assert_eq!(
+        saved.extra,
+        [0, 0, 0, 0, 0, 0, 0, 4],
+        "only the float parameter is in the frame"
+    );
     Ok(())
 }

@@ -441,19 +441,20 @@ fn compile_script_with_debug(
 ) -> Result<CompileArtifacts, CompileError> {
     let semantic = analyze_script_with_options(script, langspec, options.semantic)?;
     let hir = lower_to_hir(script, &semantic, langspec)?;
-    let optimized_hir = if optimization_needs_hir_passes(options.optimizations) {
-        optimize_hir(&hir, langspec, options.optimizations)
+    let optimized = if optimization_needs_hir_passes(options.optimizations) {
+        Some(optimize_hir(&hir, langspec, options.optimizations))
     } else {
-        hir
+        None
     };
-    validate_hir_limits(&optimized_hir, langspec)?;
-    let output = O0Compiler::new(&optimized_hir, langspec, source_map)?.compile(
+    let optimized_hir = optimized.as_ref().unwrap_or(&hir);
+    validate_hir_limits(optimized_hir, langspec)?;
+    let output = O0Compiler::new(optimized_hir, langspec, source_map)?.compile(
         optimization_needs_post_codegen_passes(options.optimizations),
     )?;
     let ncs = encode_ncs_instructions(&output.instructions).map_err(CodegenError::from)?;
     let ndb = match (source_map, root_id) {
         (Some(source_map), Some(root_id)) => {
-            let ndb = build_ndb(&optimized_hir, langspec, source_map, root_id, &output, None)?;
+            let ndb = build_ndb(script, &hir, langspec, source_map, root_id, &output, None)?;
             let mut bytes = Vec::new();
             write_ndb(&mut bytes, &ndb).map_err(CodegenError::from)?;
             Some(bytes)
@@ -492,18 +493,23 @@ pub(crate) fn compile_script_with_cancellation(
     cancellation
         .check()
         .map_err(|error| CompileError::Codegen(CodegenError::new(None, error.to_string())))?;
-    let optimized_hir = if optimization_needs_hir_passes(options.optimizations) {
-        optimize_hir_with_cancellation(&hir, langspec, options.optimizations, cancellation)
-            .map_err(|error| CompileError::Codegen(CodegenError::new(None, error.to_string())))?
+    let optimized = if optimization_needs_hir_passes(options.optimizations) {
+        Some(
+            optimize_hir_with_cancellation(&hir, langspec, options.optimizations, cancellation)
+                .map_err(|error| {
+                    CompileError::Codegen(CodegenError::new(None, error.to_string()))
+                })?,
+        )
     } else {
-        hir
+        None
     };
+    let optimized_hir = optimized.as_ref().unwrap_or(&hir);
     cancellation
         .check()
         .map_err(|error| CompileError::Codegen(CodegenError::new(None, error.to_string())))?;
-    validate_hir_limits(&optimized_hir, langspec)?;
+    validate_hir_limits(optimized_hir, langspec)?;
     let output =
-        O0Compiler::new_with_cancellation(&optimized_hir, langspec, source_map, cancellation)?
+        O0Compiler::new_with_cancellation(optimized_hir, langspec, source_map, cancellation)?
             .compile(optimization_needs_post_codegen_passes(
                 options.optimizations,
             ))?;
@@ -515,7 +521,8 @@ pub(crate) fn compile_script_with_cancellation(
     let ndb = match (source_map, root_id) {
         (Some(source_map), Some(root_id)) => {
             let ndb = build_ndb(
-                &optimized_hir,
+                script,
+                &hir,
                 langspec,
                 source_map,
                 root_id,

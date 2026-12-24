@@ -5,6 +5,18 @@ impl FunctionEmitter<'_, '_> {
         Ok(())
     }
 
+    fn emit_expression_statement(&mut self, expr: &crate::HirExpr) -> Result<(), CodegenError> {
+        let start = self.compiler.assembler.new_label();
+        self.compiler.assembler.place_label(start);
+        self.compiler.start_line_at(expr.span, start);
+        self.emit_expr(expr)?;
+        self.emit_pop_type(&expr.ty)?;
+        let end = self.compiler.assembler.new_label();
+        self.compiler.assembler.place_label(end);
+        self.compiler.end_line_at(expr.span, end);
+        Ok(())
+    }
+
     pub(super) fn emit_block(&mut self, block: &HirBlock) -> Result<(), CodegenError> {
         self.scope_stack.push(FunctionScope {
             variable_debug: Vec::new(),
@@ -27,8 +39,6 @@ impl FunctionEmitter<'_, '_> {
                 let start = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(start);
                 self.compiler.start_line_at(statement.span, start);
-                let start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(start);
                 for declarator in &statement.declarators {
                     let local = self.local_info(declarator.local, statement.span)?.clone();
                     let size = size_of_type(&local.ty, &self.compiler.structs)?;
@@ -38,6 +48,8 @@ impl FunctionEmitter<'_, '_> {
                     // live selector value.
                     let offset = self.current_stack_bytes();
                     self.compiler.emit_stack_alloc(&local.ty)?;
+                    let start = self.compiler.assembler.new_label();
+                    self.compiler.assembler.place_label(start);
                     self.layout.locals.insert(
                         declarator.local,
                         ValueLayout {
@@ -73,64 +85,40 @@ impl FunctionEmitter<'_, '_> {
                 self.compiler.end_line_at(statement.span, end);
                 Ok(())
             }
-            HirStmt::Expr(expr) => {
-                let start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(start);
-                self.compiler.start_line_at(expr.span, start);
-                self.emit_expr(expr)?;
-                self.emit_pop_type(&expr.ty)?;
-                let end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(end);
-                self.compiler.end_line_at(expr.span, end);
-                Ok(())
-            }
+            HirStmt::Expr(expr) => self.emit_expression_statement(expr),
             HirStmt::If(statement) => {
-                let stmt_start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_start);
-                self.compiler.start_line_at(statement.span, stmt_start);
                 let cond_start = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(cond_start);
-                self.compiler
-                    .start_line_at(statement.condition.span, cond_start);
+                self.compiler.start_line_at(statement.span, cond_start);
                 let else_label = self.compiler.assembler.new_label();
                 let end_label = self.compiler.assembler.new_label();
                 self.emit_expr(&statement.condition)?;
-                self.emit_branch_zero(else_label)?;
                 let cond_end = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(cond_end);
-                self.compiler
-                    .end_line_at(statement.condition.span, cond_end);
+                self.compiler.end_line_at(statement.span, cond_end);
+                self.emit_branch_zero(else_label)?;
                 self.emit_stmt(&statement.then_branch)?;
                 self.compiler.assembler.push_jump(NcsOpcode::Jmp, end_label);
                 self.compiler.assembler.place_label(else_label);
                 if let Some(else_branch) = &statement.else_branch {
+                    let choice_span = statement.else_span.unwrap_or(statement.span);
                     let choice_start = self.compiler.assembler.new_label();
                     self.compiler.assembler.place_label(choice_start);
-                    self.compiler.start_line_at(statement.span, choice_start);
+                    self.compiler.start_line_at(choice_span, choice_start);
                     self.compiler
                         .assembler
                         .push(simple_instruction(NcsOpcode::NoOperation));
                     let choice_end = self.compiler.assembler.new_label();
                     self.compiler.assembler.place_label(choice_end);
-                    self.compiler.end_line_at(statement.span, choice_end);
-                    self.emit_stmt(else_branch)?;
+                    self.compiler.end_line_at(choice_span, choice_end);
+                    if !matches!(else_branch.as_ref(), HirStmt::Empty(_)) {
+                        self.emit_stmt(else_branch)?;
+                    }
                 }
                 self.compiler.assembler.place_label(end_label);
-                let stmt_end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_end);
-                self.compiler.end_line_at(statement.span, stmt_end);
                 Ok(())
             }
-            HirStmt::Switch(statement) => {
-                let stmt_start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_start);
-                self.compiler.start_line_at(statement.span, stmt_start);
-                let result = self.emit_switch(statement);
-                let stmt_end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_end);
-                self.compiler.end_line_at(statement.span, stmt_end);
-                result
-            }
+            HirStmt::Switch(statement) => self.emit_switch(statement),
             HirStmt::Return(statement) => {
                 let start = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(start);
@@ -177,9 +165,6 @@ impl FunctionEmitter<'_, '_> {
                 Ok(())
             }
             HirStmt::While(statement) => {
-                let stmt_start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_start);
-                self.compiler.start_line_at(statement.span, stmt_start);
                 let cond_label = self.compiler.assembler.new_label();
                 let end_label = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(cond_label);
@@ -200,15 +185,9 @@ impl FunctionEmitter<'_, '_> {
                     .assembler
                     .push_jump(NcsOpcode::Jmp, cond_label);
                 self.compiler.assembler.place_label(end_label);
-                let stmt_end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_end);
-                self.compiler.end_line_at(statement.span, stmt_end);
                 Ok(())
             }
             HirStmt::DoWhile(statement) => {
-                let stmt_start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_start);
-                self.compiler.start_line_at(statement.span, stmt_start);
                 let body_label = self.compiler.assembler.new_label();
                 let cond_label = self.compiler.assembler.new_label();
                 let end_label = self.compiler.assembler.new_label();
@@ -221,7 +200,8 @@ impl FunctionEmitter<'_, '_> {
                 self.compiler.assembler.place_label(cond_label);
                 let continue_start = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(continue_start);
-                self.compiler.start_line_at(statement.span, continue_start);
+                self.compiler
+                    .start_line_at(statement.condition.span, continue_start);
                 self.emit_expr(&statement.condition)?;
                 self.emit_branch_zero(end_label)?;
                 self.compiler
@@ -230,19 +210,15 @@ impl FunctionEmitter<'_, '_> {
                 self.compiler.assembler.place_label(end_label);
                 let continue_end = self.compiler.assembler.new_label();
                 self.compiler.assembler.place_label(continue_end);
-                self.compiler.end_line_at(statement.span, continue_end);
-                let stmt_end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(stmt_end);
-                self.compiler.end_line_at(statement.span, stmt_end);
+                self.compiler
+                    .end_line_at(statement.condition.span, continue_end);
                 Ok(())
             }
             HirStmt::For(statement) => {
-                let start = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(start);
-                self.compiler.start_line_at(statement.span, start);
                 if let Some(initializer) = &statement.initializer {
-                    self.emit_expr(initializer)?;
-                    self.emit_pop_type(&initializer.ty)?;
+                    self.emit_expression_statement(initializer)?;
+                } else {
+                    self.emit_stmt(&HirStmt::Empty(statement.span))?;
                 }
                 let cond_label = self.compiler.assembler.new_label();
                 let update_label = self.compiler.assembler.new_label();
@@ -260,16 +236,14 @@ impl FunctionEmitter<'_, '_> {
                 self.break_targets.pop();
                 self.compiler.assembler.place_label(update_label);
                 if let Some(update) = &statement.update {
-                    self.emit_expr(update)?;
-                    self.emit_pop_type(&update.ty)?;
+                    self.emit_expression_statement(update)?;
+                } else {
+                    self.emit_stmt(&HirStmt::Empty(statement.span))?;
                 }
                 self.compiler
                     .assembler
                     .push_jump(NcsOpcode::Jmp, cond_label);
                 self.compiler.assembler.place_label(end_label);
-                let end = self.compiler.assembler.new_label();
-                self.compiler.assembler.place_label(end);
-                self.compiler.end_line_at(statement.span, end);
                 Ok(())
             }
             HirStmt::Case(_) | HirStmt::Default(_) => Err(CodegenError::new(
@@ -506,6 +480,9 @@ impl FunctionEmitter<'_, '_> {
             self.compiler.assembler.push_jump(NcsOpcode::Jmp, body_end);
         }
 
+        let dispatch_end = self.compiler.assembler.new_label();
+        self.compiler.assembler.place_label(dispatch_end);
+        self.compiler.end_line_at(statement.span, dispatch_end);
         let break_target = self.control_target(body_end);
         self.break_targets.push(break_target);
         self.scope_stack.push(FunctionScope {
@@ -517,7 +494,7 @@ impl FunctionEmitter<'_, '_> {
         let mut seen_cases = 0usize;
         for stmt in &block.statements {
             match stmt {
-                HirStmt::Case(_) => {
+                HirStmt::Case(case) => {
                     let Some((_, _, label)) = case_labels.get(seen_cases) else {
                         return Err(CodegenError::new(
                             Some(statement.span),
@@ -525,6 +502,8 @@ impl FunctionEmitter<'_, '_> {
                         ));
                     };
                     seen_cases += 1;
+                    self.compiler.start_line_at(case.span, *label);
+                    self.compiler.end_line_at(case.span, *label);
                     self.compiler.assembler.place_label(*label);
                 }
                 HirStmt::Default(span) => {
@@ -532,6 +511,8 @@ impl FunctionEmitter<'_, '_> {
                         return Err(CodegenError::new(Some(*span), "missing default label"));
                     };
                     self.compiler.assembler.place_label(label);
+                    self.compiler.start_line_at(*span, label);
+                    self.compiler.end_line_at(*span, label);
                 }
                 other => self.emit_stmt(other)?,
             }

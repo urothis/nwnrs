@@ -390,9 +390,9 @@ pub(in crate::compiler::codegen) fn emit_call(
             let function = compiler.functions.get(name).copied().ok_or_else(|| {
                 CodegenError::new(Some(expr.span), format!("unknown function {name:?}"))
             })?;
-            if function.return_type != SemanticType::Void {
-                compiler.emit_stack_alloc(&function.return_type)?;
-                *temp_bytes += size_of_type(&function.return_type, &compiler.structs)?;
+            if expr.ty != SemanticType::Void {
+                compiler.emit_stack_alloc(&expr.ty)?;
+                *temp_bytes += size_of_type(&expr.ty, &compiler.structs)?;
             }
             for (index, parameter) in function.parameters.iter().enumerate().rev() {
                 if let Some(argument) = arguments.get(index) {
@@ -414,7 +414,7 @@ pub(in crate::compiler::codegen) fn emit_call(
                 )
             })?;
             compiler.assembler.push_jump(NcsOpcode::Jsr, label);
-            let return_size = size_of_type(&function.return_type, &compiler.structs)?;
+            let return_size = size_of_type(&expr.ty, &compiler.structs)?;
             *temp_bytes = base_temp + return_size;
             Ok(())
         }

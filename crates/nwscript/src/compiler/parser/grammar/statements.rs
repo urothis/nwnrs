@@ -155,8 +155,9 @@ impl Parser<'_> {
                 "if condition cannot be followed by an empty statement",
             ));
         }
+        let mut else_span = None;
         let else_branch = if self.matches_keyword(Keyword::Else) {
-            self.advance();
+            else_span = self.advance().map(|token| token.span);
             let branch = self.parse_statement()?;
             if matches!(branch, Stmt::Empty(_)) {
                 return Err(ParserError::new(
@@ -173,6 +174,7 @@ impl Parser<'_> {
             .as_ref()
             .map_or_else(|| then_branch.span(), |stmt| stmt.span());
         Ok(IfStmt {
+            else_span,
             span: join_spans(if_token.span, end_span),
             condition,
             then_branch: Box::new(then_branch),

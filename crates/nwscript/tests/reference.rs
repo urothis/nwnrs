@@ -27,19 +27,37 @@ fn compare(probe: &str) -> Result {
         fs::write(&manifest, config)?;
     }
     fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"))?;
-    let mut command = Command::new(env!("CARGO"));
-    command
-        .args(["run", "--release", "--bin", probe, "--manifest-path"])
-        .arg(manifest)
-        .current_dir(&root)
-        .env("CARGO_TARGET_DIR", &dir);
+    let command = || {
+        let mut command = Command::new(env!("CARGO"));
+        command
+            .args(["run", "--release", "--bin", probe, "--manifest-path"])
+            .arg(&manifest)
+            .current_dir(&root)
+            .env("CARGO_TARGET_DIR", &dir);
+        command
+    };
     if probe == "corpus" {
-        command.arg("--").arg(
-            std::env::var_os("NWNRS_AUDIT_OUTPUT")
-                .unwrap_or_else(|| root.join("target/reference/reports").into()),
-        );
-    }
-    if !command.status()?.success() {
+        let reports = std::env::var_os("NWNRS_AUDIT_OUTPUT")
+            .map_or_else(|| dir.join("reports"), std::path::PathBuf::from);
+        let mut failures = Vec::new();
+        for level in ["O0", "O1", "O2", "O3"] {
+            for (debug, suffix) in [("0", "ncs"), ("1", "ndb")] {
+                let mode = format!("{level}-{suffix}");
+                let status = command()
+                    .env("NWNRS_AUDIT_LEVEL", level)
+                    .env("NWNRS_AUDIT_DEBUG", debug)
+                    .arg("--")
+                    .arg(reports.join(&mode))
+                    .status()?;
+                if !status.success() {
+                    failures.push(mode);
+                }
+            }
+        }
+        if !failures.is_empty() {
+            return Err(format!("reference comparison failed for {}", failures.join(", ")).into());
+        }
+    } else if !command().status()?.success() {
         return Err(format!("reference comparison failed for {probe}").into());
     }
     Ok(())

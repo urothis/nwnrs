@@ -198,7 +198,11 @@ impl<'a> O0Compiler<'a> {
 
     pub(super) fn compile(mut self, meld: bool) -> Result<CodegenOutput, CodegenError> {
         self.check_cancelled(None)?;
+        let loader_start = self.assembler.new_label();
+        let loader_end = self.assembler.new_label();
+        self.assembler.place_label(loader_start);
         self.emit_loader()?;
+        self.assembler.place_label(loader_end);
 
         if let Some(globals_label) = self.globals_label {
             self.assembler.place_label(globals_label);
@@ -210,7 +214,8 @@ impl<'a> O0Compiler<'a> {
 
         for function in &self.hir.functions {
             self.check_cancelled(Some(function.span))?;
-            if function.is_builtin {
+            // Prototypes reserve identifiers but never emit an extra function body.
+            if function.is_builtin || function.body.is_none() {
                 continue;
             }
             let label = self
@@ -238,11 +243,26 @@ impl<'a> O0Compiler<'a> {
             self.assembler.place_label(end_label);
         }
 
+        self.function_labels.insert("#loader".into(), loader_start);
+        self.function_end_labels
+            .insert("#loader".into(), loader_end);
+        if let (Some(start), Some(end)) = (self.globals_label, self.globals_end_label) {
+            self.function_labels.insert("#globals".into(), start);
+            self.function_end_labels.insert("#globals".into(), end);
+        }
+        let mut allocations = Vec::new();
         if meld {
             self.check_cancelled(None)?;
-            self.assembler.meld_instructions();
+            allocations = self.assembler.meld_instructions();
         }
-        let assembly = self.assembler.finalize()?;
+        let mut assembly = self.assembler.finalize()?;
+        // The debugger records the variable after RSADD, before the native
+        // optimizer replaces the whole initialization sequence with CONST.
+        for label in allocations {
+            if let Some(offset) = assembly.offsets.get_mut(&label) {
+                *offset += 2;
+            }
+        }
         Ok(CodegenOutput {
             instructions:  assembly.instructions,
             label_offsets: assembly.offsets,
@@ -315,19 +335,16 @@ impl<'a> O0Compiler<'a> {
     }
 
     pub(super) fn emit_globals(&mut self) -> Result<(), CodegenError> {
-        let globals = self
-            .hir
-            .globals
-            .iter()
-            .filter(|global| !global.is_const)
-            .cloned()
-            .collect::<Vec<_>>();
+        let globals = self.hir.globals.iter().filter(|g| !g.is_const);
         let mut emitter = GlobalEmitter {
             compiler:        self,
             allocated_bytes: 0,
             temp_bytes:      0,
         };
-        for global in &globals {
+        for global in globals {
+            let line = emitter.compiler.assembler.new_label();
+            emitter.compiler.assembler.place_label(line);
+            emitter.compiler.start_line_at(global.span, line);
             emitter.compiler.emit_stack_alloc(&global.ty)?;
             let size = size_of_type(&global.ty, &emitter.compiler.structs)?;
             emitter.allocated_bytes += size;
@@ -351,16 +368,13 @@ impl<'a> O0Compiler<'a> {
                 stack_loc: usize_to_u32(layout.offset, "global stack location")?,
             });
             if let Some(initializer) = &global.initializer {
-                let start = emitter.compiler.assembler.new_label();
-                emitter.compiler.assembler.place_label(start);
-                emitter.compiler.start_line_at(global.span, start);
                 emitter.emit_expr(initializer)?;
                 emitter.emit_store_global(&global.name, initializer.span)?;
                 emitter.emit_pop_type(&initializer.ty)?;
-                let end = emitter.compiler.assembler.new_label();
-                emitter.compiler.assembler.place_label(end);
-                emitter.compiler.end_line_at(global.span, end);
             }
+            let end = emitter.compiler.assembler.new_label();
+            emitter.compiler.assembler.place_label(end);
+            emitter.compiler.end_line_at(global.span, end);
         }
         emitter
             .compiler
@@ -457,26 +471,17 @@ impl<'a> O0Compiler<'a> {
                         format!("missing function exit label for {:?}", function.name),
                     )
                 })?;
-            let end = self
-                .function_end_labels
-                .get(&function.name)
-                .copied()
-                .ok_or_else(|| {
-                    CodegenError::new(
-                        Some(function.span),
-                        format!("missing function end label for {:?}", function.name),
-                    )
-                })?;
+            let return_end = self.assembler.new_label();
             if let Some(retval) = &layout.return_layout {
                 self.variable_debug.push(VariableDebugInfo {
                     name: "#retval".to_string(),
                     ty: function.return_type.clone(),
                     start,
-                    end: Some(end),
+                    end: Some(return_end),
                     stack_loc: usize_to_u32(retval.offset, "return stack location")?,
                 });
             }
-            for parameter in &function.parameters {
+            for parameter in function.parameters.iter().rev() {
                 let slot = layout.locals.get(&parameter.local).ok_or_else(|| {
                     CodegenError::new(
                         Some(function.span),
@@ -487,7 +492,7 @@ impl<'a> O0Compiler<'a> {
                     name: parameter.name.clone(),
                     ty: parameter.ty.clone(),
                     start,
-                    end: Some(end),
+                    end: Some(exit),
                     stack_loc: usize_to_u32(slot.offset, "parameter stack location")?,
                 });
             }
@@ -510,6 +515,7 @@ impl<'a> O0Compiler<'a> {
                     .compiler
                     .start_line_end_at(body.span, final_line_start);
                 emitter.emit_parameter_cleanup()?;
+                emitter.compiler.assembler.place_label(return_end);
                 emitter
                     .compiler
                     .assembler
@@ -520,6 +526,7 @@ impl<'a> O0Compiler<'a> {
             } else {
                 emitter.compiler.assembler.place_label(exit);
                 emitter.emit_parameter_cleanup()?;
+                emitter.compiler.assembler.place_label(return_end);
                 emitter
                     .compiler
                     .assembler
@@ -669,9 +676,8 @@ impl<'a> O0Compiler<'a> {
             current.refs -= 1;
             return;
         }
-        let Some(current) = self.line_debug.current.take() else {
-            return;
-        };
+        // Native line tracking keeps the final reference until another
+        // source line starts, so adjacent nodes on one line share a record.
         self.line_debug.entries.push(LineDebugInfo {
             source_id: current.source_id,
             line_num:  current.line_num,

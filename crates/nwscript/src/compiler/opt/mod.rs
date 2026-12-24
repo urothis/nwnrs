@@ -158,6 +158,7 @@ fn optimize_stmt_with_cancellation(
         )?))),
         HirStmt::If(boxed) => {
             let HirIfStmt {
+                else_span,
                 span,
                 condition,
                 then_branch,
@@ -178,6 +179,7 @@ fn optimize_stmt_with_cancellation(
             }
 
             Some(HirStmt::If(Box::new(HirIfStmt {
+                else_span,
                 span,
                 condition,
                 then_branch: Box::new(
@@ -185,10 +187,10 @@ fn optimize_stmt_with_cancellation(
                         .unwrap_or(HirStmt::Empty(span)),
                 ),
                 else_branch: match else_branch {
-                    Some(branch) => {
+                    Some(branch) => Some(Box::new(
                         optimize_stmt_with_cancellation(*branch, constants, cancellation)?
-                            .map(Box::new)
-                    }
+                            .unwrap_or(HirStmt::Empty(span)),
+                    )),
                     None => None,
                 },
             })))
@@ -239,6 +241,7 @@ fn optimize_stmt(statement: HirStmt, constants: &BTreeMap<String, ConstValue>) -
         HirStmt::Block(block) => Some(HirStmt::Block(Box::new(optimize_block(*block, constants)))),
         HirStmt::If(boxed) => {
             let HirIfStmt {
+                else_span,
                 span,
                 condition,
                 then_branch,
@@ -252,14 +255,16 @@ fn optimize_stmt(statement: HirStmt, constants: &BTreeMap<String, ConstValue>) -
             }
 
             Some(HirStmt::If(Box::new(HirIfStmt {
+                else_span,
                 span,
                 condition,
                 then_branch: Box::new(
                     optimize_stmt(*then_branch, constants).unwrap_or(HirStmt::Empty(span)),
                 ),
-                else_branch: else_branch
-                    .and_then(|branch| optimize_stmt(*branch, constants))
-                    .map(Box::new),
+                // Native code retains the else marker even when its body folds away.
+                else_branch: else_branch.map(|branch| {
+                    Box::new(optimize_stmt(*branch, constants).unwrap_or(HirStmt::Empty(span)))
+                }),
             })))
         }
         HirStmt::Switch(boxed) => {

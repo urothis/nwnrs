@@ -189,6 +189,9 @@ pub struct HirDeclarator {
 /// Lowered `if`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HirIfStmt {
+    /// Location of the optional `else` keyword for debugger stepping.
+    #[serde(default)]
+    pub else_span:   Option<crate::Span>,
     /// Source span.
     pub span:        crate::Span,
     /// Condition.
@@ -582,7 +585,13 @@ impl<'a> HirLowerer<'a> {
         Ok(HirFunction {
             span: function.span,
             name: resolved.name.clone(),
-            return_type: resolved.return_type.clone(),
+            // A legacy script may declare a return value but define a void
+            // function. The definition controls its stack frame.
+            return_type: if matches!(function.return_type.kind, crate::TypeKind::Void) {
+                SemanticType::Void
+            } else {
+                resolved.return_type.clone()
+            },
             parameters,
             locals: ctx.locals,
             body,
@@ -655,6 +664,7 @@ impl<'a> HirLowerer<'a> {
                 self.lower_expr(&statement.expr, ctx)?,
             ))),
             Stmt::If(statement) => Ok(HirStmt::If(Box::new(HirIfStmt {
+                else_span:   statement.else_span,
                 span:        statement.span,
                 condition:   self.lower_expr(&statement.condition, ctx)?,
                 then_branch: Box::new(self.lower_stmt(&statement.then_branch, ctx)?),
