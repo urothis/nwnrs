@@ -1389,8 +1389,8 @@ fn extension_facts_with_cancellation(
             kind:             format!("{:?}", definition.id.kind).to_ascii_lowercase(),
             span:             to_span(definition.span),
             declaration_span: to_span(definition.declaration_span),
-            owner:            definition.owner.as_ref().map(&symbol_id),
-            target:           definition.target.as_ref().map(&symbol_id),
+            owner:            definition.owner.as_ref().map(symbol_id),
+            target:           definition.target.as_ref().map(symbol_id),
             generated:        definition.generated,
             conservative:     definition.conservative,
         })

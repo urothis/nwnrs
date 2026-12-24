@@ -6,7 +6,6 @@ license.workspace = true
 publish = true
 description = "Typed nwpkg manifest and lockfile behavior for Neverwinter Nights package workflows"
 repository.workspace = true
-homepage.workspace = true
 documentation = "https://docs.rs/nwpkg"
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "package", "toml", "json"]

@@ -6,7 +6,6 @@ license.workspace = true
 publish = false
 description = "Procedural macros for nwtypes"
 repository.workspace = true
-homepage.workspace = true
 
 [lib]
 proc-macro = true

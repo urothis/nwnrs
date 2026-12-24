@@ -33,13 +33,15 @@ model conversion and NWSync.
 
 ## Development
 
-Install [rustup](https://rustup.rs/). Cargo uses the nightly pinned in
-[rust-toolchain.toml](rust-toolchain.toml). From the workspace root, run
+Install [rustup](https://rustup.rs/). Builds, tests and Clippy use the stable release pinned in
+[rust-toolchain.toml](rust-toolchain.toml). Formatting uses nightly for the
+unstable settings in `rustfmt.toml`. From the workspace root, run
 
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --all -- --check
+rustup toolchain install nightly-2026-07-17 --profile minimal --component rustfmt
+cargo +nightly-2026-07-17 fmt --all -- --check
 ```
 
 Check the Tree-sitter grammar and Node bindings separately.

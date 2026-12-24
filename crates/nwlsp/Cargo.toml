@@ -6,7 +6,6 @@ license.workspace = true
 publish = true
 description = "Incremental editor analysis and Language Server Protocol support for NWScript"
 repository.workspace = true
-homepage.workspace = true
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "nwscript", "lsp", "language-server"]
 categories = ["development-tools", "text-editors"]
@@ -39,7 +38,6 @@ serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 tracing.workspace = true
-tracing-subscriber.workspace = true
 url.workspace = true
 
 [lints]

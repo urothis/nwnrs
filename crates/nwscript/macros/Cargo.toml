@@ -6,7 +6,6 @@ license.workspace = true
 publish = true
 description = "Procedural macros for embedding generated NWScript source"
 repository.workspace = true
-homepage.workspace = true
 documentation = "https://docs.rs/nwscript-macros"
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "nwscript", "macros"]

@@ -6,7 +6,6 @@ license.workspace = true
 publish = false
 description = "Command-line inspection, conversion, packing, unpacking, and NWScript tooling for Neverwinter Nights resources"
 repository.workspace = true
-homepage.workspace = true
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "cli", "gff", "nwscript"]
 categories = [

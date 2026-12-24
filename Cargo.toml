@@ -11,13 +11,10 @@ resolver = "3"
 [workspace.package]
 version = "0.0.2"
 edition = "2024"
-publish = true
 license = "GPL-3.0-only"
 repository = "https://github.com/urothis/nwnrs"
-homepage = "https://github.com/urothis/nwnrs"
 
 [workspace.dependencies]
-arc-swap = { version = "1.9.5", default-features = false }
 crossbeam-channel = "0.5.17"
 argh = { version = "0.1.19", default-features = false, features = ["help"] }
 base64 = { version = "0.23.1", default-features = false, features = ["std"] }
@@ -28,9 +25,6 @@ encoding_rs = { version = "0.8.44", default-features = false, features = [
 ] }
 flate2 = { version = "1.1.11", default-features = false, features = [
     "rust_backend",
-] }
-frida-gum-sys = { version = "0.17.2", default-features = false, features = [
-    "auto-download",
 ] }
 image = { version = "0.25.10", default-features = false, features = [
     "jpeg",
@@ -47,33 +41,13 @@ nwpkg = { path = "crates/nwpkg", version = "0.0.2" }
 nwscript = { path = "crates/nwscript", version = "0.0.2" }
 nwscript-macros = { path = "crates/nwscript/macros", version = "0.0.2" }
 nwtypes = { path = "crates/nwtypes", version = "0.0.2", default-features = false }
-nix = { version = "0.32.0", default-features = false, features = ["fs", "process", "signal"] }
 notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
-object = { version = "0.41.1", default-features = false, features = [
-    "elf",
-    "macho",
-    "pe",
-    "read_core",
-    "std",
-    "unaligned",
-] }
 parking_lot = "0.13.0"
 reqwest = { version = "0.13.5", default-features = false, features = [
     "json",
     "rustls",
 ] }
-regex = "1.13.2"
 rowan = "0.17.0"
-quinn = { version = "0.11.12", default-features = false, features = [
-    "runtime-tokio",
-    "rustls-ring",
-] }
-ratatui = { version = "0.30.2", default-features = false, features = [
-    "crossterm",
-] }
-rcgen = { version = "0.14.12", default-features = false, features = ["ring"] }
-rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
-rustls-pki-types = { version = "1.16.0", default-features = false, features = ["std"] }
 rusqlite = { version = "0.44.0", default-features = false, features = [
     "bundled",
 ] }
@@ -84,17 +58,11 @@ serde = { version = "1.0.230", default-features = false, features = [
 serde_json = { version = "1.0.157", default-features = false, features = [
     "preserve_order",
 ] }
-serde-wasm-bindgen = { version = "0.6.5", default-features = false, features = [
-] }
 syn = { version = "3.0.10", default-features = false }
 sha1 = { version = "0.11.0", default-features = false }
 sha2 = { version = "0.11.3", default-features = false }
 same-file = { version = "1.0.6" }
 salsa = { version = "0.29.0", default-features = false, features = ["inventory", "macros", "salsa_unstable"] }
-tachyonfx = { version = "0.25.3", default-features = false, features = [
-    "std",
-    "std-duration",
-] }
 tracing = { version = "0.1.45", default-features = false, features = [
     "attributes",
     "std",
@@ -110,18 +78,19 @@ toml = { version = "1.2.3" }
 toml_parser = { version = "1.1.7", default-features = false, features = ["alloc", "std"] }
 ts-rs = { version = "12.0.1", default-features = false, features = ["serde-compat"] }
 tempfile = { version = "3.27.0" }
-tui-widgets = { version = "0.7.12", default-features = false, features = [
-    "popup",
-    "scrollbar",
-] }
 url = { version = "2.5.9", default-features = false, features = ["std"] }
 winreg = { version = "0.56.0", default-features = false }
-windows-sys = { version = "0.101.0", default-features = false }
 zstd = { version = "0.14.6", default-features = false, features = [
     "arrays",
     "legacy",
     "zdict_builder",
 ] }
+
+[workspace.lints.cargo]
+redundant_homepage = "deny"
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+unused_workspace_package_fields = "deny"
 
 [workspace.lints.clippy]
 # Baseline safety + cleanup

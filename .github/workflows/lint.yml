@@ -29,7 +29,9 @@ jobs:
       - name: Check formatting
         if: ${{ !inputs.docs-only }}
         shell: sh
-        run: cargo fmt --all -- --check
+        run: |
+          rustup toolchain install nightly-2026-07-17 --profile minimal --component rustfmt --no-self-update
+          cargo +nightly-2026-07-17 fmt --all -- --check
 
       - name: Run Clippy
         if: ${{ !inputs.docs-only }}

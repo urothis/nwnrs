@@ -6,7 +6,6 @@ publish = true
 license.workspace = true
 description = "Neverwinter Nights typed formats, resource systems, and tooling helpers"
 repository.workspace = true
-homepage.workspace = true
 documentation = "https://docs.rs/nwtypes"
 readme = "README.md"
 

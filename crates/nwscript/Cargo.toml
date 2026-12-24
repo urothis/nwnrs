@@ -6,7 +6,6 @@ license.workspace = true
 publish = true
 description = "NWScript frontend, compiler, bytecode, and debug tooling for Neverwinter Nights"
 repository.workspace = true
-homepage.workspace = true
 documentation = "https://docs.rs/nwscript"
 readme = "README.md"
 keywords = ["nwn", "neverwinter-nights", "nwscript", "compiler", "ncs"]

@@ -6,7 +6,6 @@ publish = false
 license.workspace = true
 description = "Native Bevy assets and rendering for Neverwinter Nights resources"
 repository.workspace = true
-homepage.workspace = true
 
 [features]
 default = []
