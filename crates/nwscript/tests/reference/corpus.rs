@@ -388,10 +388,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let input = inputs
             .get(name)
             .ok_or_else(|| format!("missing input record for {name}"))?;
-        writeln!(
+        write!(
             rows,
-            "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{is_match}\t{}\t{}\t{}\\
-             t{debug_match}\t{debug_offset}",
+            "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{is_match}\t{}\t{}\t{}",
             input.sha256,
             field(&input.origin),
             if native_ok { "success" } else { "failure" },
@@ -410,6 +409,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             field(&native_message),
             field(&rust_message),
         )?;
+        writeln!(rows, "\t{debug_match}\t{debug_offset}")?;
 
         if (index + 1) % 100 == 0 || index + 1 == names.len() {
             eprintln!("audited {}/{}", index + 1, names.len());

@@ -45,6 +45,13 @@ These runs used corpus SHA-256
 `9c4ef0c9b8ea742baa97c519a8fd10c3167b9e0a8d9c40b530b8494285dcaffd`.
 Both compilers accepted the same 4,000 scripts and agreed on all 144 rejections.
 
+### December 24, 2026
+
+Each level from O0 through O3 passed with debugging on and off. Across the
+eight runs, all 32,000 NCS files and 16,000 NDB files matched byte for byte.
+Enabling debugging left the bytecode unchanged. Each run covered the full
+corpus in four disjoint batches. The local C++ revision is unverified.
+
 ### December 23, 2026
 
 All 4,000 outputs matched across ten parallel batches. Both focused tests
