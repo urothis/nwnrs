@@ -32,7 +32,6 @@ declarations = [
 nwtypes = { workspace = true, default-features = false, features = ["encoding", "io", "resman"] }
 nwscript-macros = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
