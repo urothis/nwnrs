@@ -20,8 +20,9 @@ error[E0277]: the trait bound `std::string::String: ToNwTokens` is not satisfied
 note: required by a bound in `NwScriptBuilder::push`
  --> src/inline_source/mod.rs
   |
+  | impl NwScriptBuilder {
+...
   |     pub fn push<T>(&mut self, value: &T)
-  |            ---- required by a bound in this associated function
   |     where
   |         T: ToNwTokens + ?Sized,
   |            ^^^^^^^^^^ required by this bound in `NwScriptBuilder::push`

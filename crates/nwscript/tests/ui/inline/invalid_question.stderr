@@ -5,7 +5,10 @@ error[E0277]: the trait bound `nwscript::HasRepeatIterator<false>: nwscript::Che
   |  _____________________________^
 6 | |         $($value)?
 7 | |     };
-  | |_____^ the trait `nwscript::CheckRepeatIterator<true>` is not implemented for `nwscript::HasRepeatIterator<false>`
+  | |     ^
+  | |     |
+  | |_____`nwscript::HasRepeatIterator<false>` doesn't satisfy the trait bound
+  |       the trait `nwscript::CheckRepeatIterator<true>` is not implemented for `nwscript::HasRepeatIterator<false>`
   |
 help: the trait `nwscript::CheckRepeatIterator<true>` is not implemented for `HasRepeatIterator<false>`
       but it is implemented for `HasRepeatIterator<true>`
